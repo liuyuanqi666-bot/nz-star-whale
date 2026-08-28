@@ -367,7 +367,7 @@ window.TRAVEL_PRODUCT = {
             "title": "皇后镇",
             "text": "雪山与湖泊相拥的南岛明信片。",
             "image": {
-              "src": "assets/images/route-south-queenstown.jpg",
+              "src": "assets/images/route-south-queenstown.webp",
               "alt": "皇后镇雪山湖泊",
               "focus": "center"
             }
@@ -377,7 +377,7 @@ window.TRAVEL_PRODUCT = {
             "title": "塔斯曼冰川",
             "text": "从空中俯瞰冰河与雪峰交汇。",
             "image": {
-              "src": "assets/images/route-south-glacier.jpg",
+              "src": "assets/images/route-south-glacier.webp",
               "alt": "塔斯曼冰川直升机",
               "focus": "center"
             }
@@ -387,7 +387,7 @@ window.TRAVEL_PRODUCT = {
             "title": "凯库拉",
             "text": "沿海追寻鲸尾划破海面的瞬间。",
             "image": {
-              "src": "assets/images/route-south-whale.jpg",
+              "src": "assets/images/route-south-whale.webp",
               "alt": "凯库拉观鲸",
               "focus": "center"
             }
@@ -397,7 +397,7 @@ window.TRAVEL_PRODUCT = {
             "title": "梯卡坡",
             "text": "在暗夜保护区等待银河升起。",
             "image": {
-              "src": "assets/images/route-south-stars.jpg",
+              "src": "assets/images/route-south-stars.webp",
               "alt": "梯卡坡星空",
               "focus": "center"
             }
@@ -407,7 +407,7 @@ window.TRAVEL_PRODUCT = {
             "title": "奥马鲁",
             "text": "黄昏时分守候小蓝企鹅归巢。",
             "image": {
-              "src": "assets/images/route-south-penguin.png",
+              "src": "assets/images/route-south-penguin.webp",
               "alt": "奥马鲁小蓝企鹅",
               "focus": "center"
             }
@@ -417,7 +417,7 @@ window.TRAVEL_PRODUCT = {
             "title": "瓦纳卡",
             "text": "湖面与群山组成安静辽阔的风景。",
             "image": {
-              "src": "assets/images/route-south-wanaka.jpg",
+              "src": "assets/images/route-south-wanaka.webp",
               "alt": "瓦纳卡湖",
               "focus": "center"
             }
@@ -441,7 +441,7 @@ window.TRAVEL_PRODUCT = {
             "title": "霍比特村",
             "text": "走进绿丘环抱的真实中土世界。",
             "image": {
-              "src": "assets/images/route-north-hobbiton.jpg",
+              "src": "assets/images/route-north-hobbiton.webp",
               "alt": "霍比特村",
               "focus": "center"
             }
@@ -461,7 +461,7 @@ window.TRAVEL_PRODUCT = {
             "title": "罗托鲁瓦",
             "text": "看地热蒸汽在彩色泉池上升腾。",
             "image": {
-              "src": "assets/images/route-north-geothermal.png",
+              "src": "assets/images/route-north-geothermal.webp",
               "alt": "罗托鲁瓦地热景观",
               "focus": "center"
             }
@@ -471,7 +471,7 @@ window.TRAVEL_PRODUCT = {
             "title": "奥克兰",
             "text": "在城市夜色里感受帆船之都节奏。",
             "image": {
-              "src": "assets/images/route-north-auckland.jpg",
+              "src": "assets/images/route-north-auckland.webp",
               "alt": "奥克兰城市夜景",
               "focus": "center"
             }
@@ -481,7 +481,7 @@ window.TRAVEL_PRODUCT = {
             "title": "爱歌顿牧场",
             "text": "遇见北岛牧场的清新与可爱动物。",
             "image": {
-              "src": "assets/images/route-north-farm.png",
+              "src": "assets/images/route-north-farm.webp",
               "alt": "爱歌顿牧场",
               "focus": "center"
             }
@@ -491,7 +491,7 @@ window.TRAVEL_PRODUCT = {
             "title": "红木森林",
             "text": "漫步高大林木之间感受自然呼吸。",
             "image": {
-              "src": "assets/images/route-north-redwoods.jpg",
+              "src": "assets/images/route-north-redwoods.webp",
               "alt": "罗托鲁瓦红木森林",
               "focus": "center"
             }
@@ -602,7 +602,7 @@ window.TRAVEL_PRODUCT = {
         "name": "半只龙虾餐",
         "note": "凯库拉",
         "image": {
-          "src": "assets/images/meal-sky-tower.jpg",
+          "src": "assets/images/meal-sky-tower.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -612,7 +612,7 @@ window.TRAVEL_PRODUCT = {
         "name": "三文鱼餐",
         "note": "凯库拉",
         "image": {
-          "src": "assets/images/meal-wine.jpg",
+          "src": "assets/images/meal-wine.webp",
           "alt": "新西兰餐酒氛围图",
           "focus": "center"
         }
@@ -622,7 +622,7 @@ window.TRAVEL_PRODUCT = {
         "name": "岩石烧烤餐",
         "note": "奥马鲁",
         "image": {
-          "src": "assets/images/meal-green-dragon.jpg",
+          "src": "assets/images/meal-green-dragon.webp",
           "alt": "丰盛餐桌氛围图",
           "focus": "center"
         }
@@ -632,7 +632,7 @@ window.TRAVEL_PRODUCT = {
         "name": "台北101小火锅",
         "note": "但尼丁—皇后镇途中",
         "image": {
-          "src": "assets/images/meal-sky-tower.jpg",
+          "src": "assets/images/meal-sky-tower.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -662,7 +662,7 @@ window.TRAVEL_PRODUCT = {
         "name": "黑金鲍养生餐",
         "note": "奥克兰",
         "image": {
-          "src": "assets/images/meal-sky-tower.jpg",
+          "src": "assets/images/meal-sky-tower.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -672,7 +672,7 @@ window.TRAVEL_PRODUCT = {
         "name": "BBQ",
         "note": "罗托鲁瓦",
         "image": {
-          "src": "assets/images/meal-green-dragon.jpg",
+          "src": "assets/images/meal-green-dragon.webp",
           "alt": "丰盛餐桌氛围图",
           "focus": "center"
         }
@@ -682,7 +682,7 @@ window.TRAVEL_PRODUCT = {
         "name": "鹿肉餐",
         "note": "罗托鲁瓦",
         "image": {
-          "src": "assets/images/meal-wine.jpg",
+          "src": "assets/images/meal-wine.webp",
           "alt": "新西兰餐酒氛围图",
           "focus": "center"
         }
@@ -692,7 +692,7 @@ window.TRAVEL_PRODUCT = {
         "name": "绿龙餐厅午餐",
         "note": "霍比特村",
         "image": {
-          "src": "assets/images/meal-green-dragon.jpg",
+          "src": "assets/images/meal-green-dragon.webp",
           "alt": "绿龙餐厅内的长桌盛宴",
           "focus": "center"
         }
@@ -702,7 +702,7 @@ window.TRAVEL_PRODUCT = {
         "name": "日式铁板烧",
         "note": "奥克兰",
         "image": {
-          "src": "assets/images/meal-sky-tower.jpg",
+          "src": "assets/images/meal-sky-tower.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -721,56 +721,56 @@ window.TRAVEL_PRODUCT = {
       {
         "id": "hotel-gallery-1",
         "label": "旅途中的舒适停靠",
-        "src": "assets/images/hotel-stay-01.jpg",
+        "src": "assets/images/hotel-stay-01.webp",
         "alt": "新西兰旅途中舒适的酒店空间",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-2",
         "label": "奥克兰住宿",
-        "src": "assets/images/hotel-auckland-overview.png",
+        "src": "assets/images/hotel-auckland-overview.webp",
         "alt": "奥克兰住宿环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-3",
         "label": "奥克兰五钻酒店",
-        "src": "assets/images/hotel-auckland-five-star.jpg",
+        "src": "assets/images/hotel-auckland-five-star.webp",
         "alt": "奥克兰五钻酒店环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-4",
         "label": "奥克兰酒店",
-        "src": "assets/images/hotel-auckland-hotel.png",
+        "src": "assets/images/hotel-auckland-hotel.webp",
         "alt": "奥克兰酒店客房与公共空间",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-5",
         "label": "皇后镇酒店",
-        "src": "assets/images/hotel-queenstown-2.png",
+        "src": "assets/images/hotel-queenstown-2.webp",
         "alt": "皇后镇酒店环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-6",
         "label": "皇后镇住宿",
-        "src": "assets/images/hotel-queenstown.png",
+        "src": "assets/images/hotel-queenstown.webp",
         "alt": "皇后镇住宿空间",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-7",
         "label": "梯卡坡住宿",
-        "src": "assets/images/hotel-tekapo.png",
+        "src": "assets/images/hotel-tekapo.webp",
         "alt": "梯卡坡酒店环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-8",
         "label": "Lobster Inn Motor Lodge",
-        "src": "assets/images/hotel-lobster-inn.jpg",
+        "src": "assets/images/hotel-lobster-inn.webp",
         "alt": "Lobster Inn Motor Lodge 酒店",
         "focus": "center"
       }
@@ -905,7 +905,7 @@ window.TRAVEL_PRODUCT = {
     "eyebrow": "AT A GLANCE",
     "title": "12天速览",
     "image": {
-      "src": "assets/images/route-overview.png",
+      "src": "assets/images/route-overview.webp",
       "alt": "12天南北岛行程速览",
       "focus": "center",
       "kind": "route-summary",
@@ -966,7 +966,7 @@ window.TRAVEL_PRODUCT = {
       ],
       "notes": [],
       "image": {
-        "src": "assets/images/itinerary-upload-03.jpg",
+        "src": "assets/images/itinerary-upload-03.webp",
         "alt": "凯库拉海域的鲸尾（宣传海报画面）",
         "focus": "center",
         "kind": "illustration",
@@ -996,7 +996,7 @@ window.TRAVEL_PRODUCT = {
         "如因天气原因没有出海，可退92纽币/人（390人民币）；如出海没看到鲸鱼，可退59纽币/人（250人民币）"
       ],
       "image": {
-        "src": "assets/images/itinerary-upload-04.jpg",
+        "src": "assets/images/itinerary-upload-04.webp",
         "alt": "出海观鲸（宣传海报画面）",
         "focus": "center",
         "kind": "illustration",
@@ -1028,7 +1028,7 @@ window.TRAVEL_PRODUCT = {
       ],
       "notes": [],
       "image": {
-        "src": "assets/images/itinerary-upload-05.jpg",
+        "src": "assets/images/itinerary-upload-05.webp",
         "alt": "奥马鲁归巢的蓝企鹅（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1058,7 +1058,7 @@ window.TRAVEL_PRODUCT = {
       "details": [],
       "notes": [],
       "image": {
-        "src": "assets/images/itinerary-upload-06.jpg",
+        "src": "assets/images/itinerary-upload-06.webp",
         "alt": "皇后镇与瓦卡蒂普湖（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1093,7 +1093,7 @@ window.TRAVEL_PRODUCT = {
         "如遇活动、餐厅装修、旺季等情况，缆车自助午餐将换作中式团餐"
       ],
       "image": {
-        "src": "assets/images/itinerary-upload-07.jpg",
+        "src": "assets/images/itinerary-upload-07.webp",
         "alt": "Skyline缆车俯瞰瓦卡蒂普湖（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1158,7 +1158,7 @@ window.TRAVEL_PRODUCT = {
         "若因自身原因放弃直升机观光，费用不退；若因天气等原因取消，将退款190纽币/人（或850人民币/人）；优先安排雪降，若因天气更换为山降"
       ],
       "image": {
-        "src": "assets/images/itinerary-upload-08.jpg",
+        "src": "assets/images/itinerary-upload-08.webp",
         "alt": "塔斯曼冰川直升机体验（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1254,7 +1254,7 @@ window.TRAVEL_PRODUCT = {
         "午餐如遇活动、旺季等情况，绿龙餐厅将换作同餐标的其他餐厅或景点内用餐；10月1日后出发的班期取消伊甸山景点"
       ],
       "image": {
-        "src": "assets/images/itinerary-upload-09.jpg",
+        "src": "assets/images/itinerary-upload-09.webp",
         "alt": "霍比特村袋底洞（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1301,7 +1301,18 @@ window.TRAVEL_PRODUCT = {
         "label": "完整行程单",
         "note": "PDF · 行程详情",
         "src": "assets/files/【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】.pdf",
-        "type": "application/pdf"
+        "type": "application/pdf",
+        "previewPages": [
+          "assets/images/itinerary-pdf-page-01.webp",
+          "assets/images/itinerary-pdf-page-02.webp",
+          "assets/images/itinerary-pdf-page-03.webp",
+          "assets/images/itinerary-pdf-page-04.webp",
+          "assets/images/itinerary-pdf-page-05.webp",
+          "assets/images/itinerary-pdf-page-06.webp",
+          "assets/images/itinerary-pdf-page-07.webp",
+          "assets/images/itinerary-pdf-page-08.webp",
+          "assets/images/itinerary-pdf-page-09.webp"
+        ]
       }
     ]
   },

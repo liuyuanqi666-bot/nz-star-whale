@@ -4,8 +4,9 @@
 
   const appApi = window.TravelApp;
   const EDITOR_PIN = "6688";
-  const EXPECTED_SERVER_VERSION = 5;
-  const apiUrl = (path) => path;
+  const EXPECTED_SERVER_VERSION = 7;
+  const LOCAL_API_ORIGIN = `http://${"localhost:8321"}`;
+  const apiUrl = (path) => location.protocol === "file:" ? `${LOCAL_API_ORIGIN}${path}` : path;
   let mode = "visitor";
   let history = [];
   let activeImagePath = "";
@@ -104,7 +105,7 @@
         <div class="crop-empty" data-crop-empty role="button" tabindex="0" aria-label="点击选择图片，或将图片拖入此处上传">
           <span>＋</span>
           <b>点击选择，或将图片拖入这里</b>
-          <small>支持 JPG、PNG、WEBP；图片会压缩后保存在当前浏览器。</small>
+          <small>支持 JPG、PNG、WEBP；保存时会自动缩放并转换为 WebP。</small>
         </div>
         <div class="crop-workspace" data-crop-workspace hidden>
           <div class="crop-frame" data-crop-frame>
@@ -144,7 +145,7 @@
       <button class="dialog-close" type="button" aria-label="关闭">×</button>
       <p class="eyebrow dark">TRIP DOCUMENTS</p>
       <h2>管理行程文件</h2>
-      <p>可一次上传多份 PDF、Word、Excel、PPT 或压缩包。文件将作为页面中的下载项展示。</p>
+      <p>可一次上传多份 PDF、Word、Excel、PPT 或压缩包。PDF 保存时会自动生成 WebP 页面预览，兼容手机与旧版浏览器。</p>
       <label class="upload-drop">新增一个或多个文件<input type="file" data-file-add multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" /></label>
       <input type="file" data-file-replace hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" />
       <div class="file-editor-list" data-file-editor-list></div>
@@ -555,21 +556,22 @@
     }
     snapshot();
     await probeServer(!serverMode);
+    if (!serverMode) {
+      appApi.showToast("视频压缩需要先运行 start.bat；当前文件未保存");
+      return;
+    }
     let mediaUrl;
-    if (serverMode) {
-      try {
-        const form = new FormData();
-        form.append("file", file);
-        const res = await fetch(apiUrl("/api/upload"), { method: "POST", body: form });
-        const data = await res.json();
-        if (!data.success) throw new Error(data.error || "上传失败");
-        mediaUrl = data.path;
-      } catch (error) {
-        appApi.showToast("视频服务器上传失败，已转为浏览器临时保存: " + error.message);
-        mediaUrl = await readFile(file);
-      }
-    } else {
-      mediaUrl = await readFile(file);
+    try {
+      appApi.showToast("正在压缩视频，请保持页面打开…");
+      const form = new FormData();
+      form.append("file", file);
+      const res = await fetch(apiUrl("/api/upload"), { method: "POST", body: form });
+      const data = await res.json();
+      if (!data.success) throw new Error(data.error || "上传失败");
+      mediaUrl = data.path;
+    } catch (error) {
+      appApi.showToast("视频压缩或保存失败: " + error.message);
+      return;
     }
     appApi.setPath(activeImagePath, mediaUrl);
     if (imageDialog.dataset.focusPath) appApi.setPath(imageDialog.dataset.focusPath, "center");
@@ -580,7 +582,7 @@
     markUnsaved();
     imageDialog.close();
     appApi.render();
-    appApi.showToast(serverMode ? "主视觉视频已上传，正在自动写入项目" : "视频已暂存在当前浏览器");
+    appApi.showToast("主视觉视频已压缩为 MP4，正在自动写入项目");
   }
 
   async function prepareMediaFile(file) {
@@ -598,8 +600,8 @@
       try {
         const blob = await new Promise((resolve, reject) => {
           if (!canvas.toBlob) {
-            // Polyfill for older browsers
-            const dataUrl = canvas.toDataURL("image/jpeg", 0.86);
+            // 旧浏览器先导出 PNG，便携服务仍会转成 WebP。
+            const dataUrl = canvas.toDataURL("image/png");
             const byteString = atob(dataUrl.split(",")[1]);
             const mimeString = dataUrl.split(",")[0].split(":")[1].split(";")[0];
             const ab = new ArrayBuffer(byteString.length);
@@ -611,10 +613,10 @@
           canvas.toBlob((b) => {
             if (b) resolve(b);
             else reject(new Error("canvas 导出失败"));
-          }, "image/jpeg", 0.86);
+          }, "image/png");
         });
         const form = new FormData();
-        form.append("file", blob, "cropped-image.jpg");
+        form.append("file", blob, "cropped-image.png");
         const res = await fetch(apiUrl("/api/upload"), { method: "POST", body: form });
         const data = await res.json();
         if (data.success) {
@@ -624,10 +626,10 @@
         }
       } catch (err) {
         appApi.showToast("图片服务器上传失败，已转为本地保存: " + err.message);
-        imageUrl = canvas.toDataURL("image/jpeg", 0.86);
+        imageUrl = canvas.toDataURL("image/webp", 0.82);
       }
     } else {
-      imageUrl = canvas.toDataURL("image/jpeg", 0.86);
+      imageUrl = canvas.toDataURL("image/webp", 0.82);
     }
     appApi.setPath(activeImagePath, imageUrl);
     if (imageDialog.dataset.focusPath) appApi.setPath(imageDialog.dataset.focusPath, "center");
@@ -635,7 +637,7 @@
     markUnsaved();
     imageDialog.close();
     appApi.render();
-    appApi.showToast(serverMode ? "图片已上传，正在自动写入项目" : "图片已暂存在当前浏览器");
+    appApi.showToast(serverMode ? "图片已压缩为 WebP，正在自动写入项目" : "图片已转换为 WebP 并暂存在当前浏览器");
   }
 
   function openImageEditor(image) {
@@ -664,16 +666,16 @@
     imageDialog.querySelector("[data-upload-label]").textContent = allowVideo ? "选择图片 / 视频" : "选择图片";
     imageDialog.querySelector("[data-media-dialog-title]").textContent = allowVideo ? "调整主视觉图片或视频" : "调整展示画面";
     imageDialog.querySelector("[data-media-dialog-copy]").textContent = allowVideo
-      ? "图片可裁切；视频上传后将自动静音、循环并铺满主视觉。建议使用横版 MP4。"
+      ? "图片可裁切并保存为 WebP；视频会压缩为 1080p MP4，并自动静音、循环、铺满主视觉。"
       : "上传本地图片后，可在固定版位中拖动并缩放；使用 URL 时通过焦点控制展示位置。";
     imageDialog.querySelector("[data-image-alt]").value = image.alt || image.getAttribute("aria-label") || "";
     const imgHint = imageDialog.querySelector("[data-crop-empty] small");
     if (imgHint) {
       imgHint.textContent = serverMode
-        ? `本地服务器模式已启用：上传的${allowVideo ? "图片或视频" : "图片"}将自动保存到 assets/images/ 目录。`
+        ? `本地服务器模式已启用：图片会转为 WebP，${allowVideo ? "视频会转为 1080p MP4，" : ""}并自动保存到 assets/images/。`
         : allowVideo
-          ? "支持 JPG、PNG、WEBP、MP4、WEBM；视频较大时建议使用本地服务器。"
-          : "支持 JPG、PNG、WEBP；图片会压缩后保存在当前浏览器。";
+          ? "支持 JPG、PNG、WEBP、MP4、WEBM；视频压缩与永久保存需要运行 start.bat。"
+          : "支持 JPG、PNG、WEBP；图片会缩放并转换为 WebP。";
     }
     imageDialog.querySelector("[data-crop-ratio]").textContent = `当前版位 ${cropRatioLabel(cropRatio)} · 拖动并缩放决定展示范围`;
     imageDialog.querySelector("[data-crop-empty]").hidden = false;
@@ -778,17 +780,38 @@
     const hint = fileDialog.querySelector(".image-warning");
     if (hint) {
       hint.textContent = serverMode
-        ? "本地服务器模式已启用：上传后会自动保存到 assets/files/，并同步更新项目数据。"
+        ? "本地服务器模式已启用：文件保存到 assets/files/；PDF 还会自动生成 WebP 页面预览。"
         : "本地服务器未连接：上传的文件仅保存在当前浏览器中，换设备或清缓存后会丢失。";
     }
     if (fileDialog.open) fileDialog.close();
     fileDialog.showModal();
   }
 
+  async function deletePreviewAssets(previewPages) {
+    const paths = Array.isArray(previewPages)
+      ? previewPages.filter((path) => /^assets\/images\/.*-page-\d+.*\.webp$/i.test(path))
+      : [];
+    if (!serverMode || !paths.length) return;
+    try {
+      const response = await fetch(apiUrl("/api/delete-assets"), {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ paths })
+      });
+      const data = await response.json();
+      if (!data.success) throw new Error(data.error || "预览页清理失败");
+    } catch (error) {
+      console.error("PDF preview cleanup failed", error);
+      appApi.showToast("PDF 已移除，但旧预览图清理失败，请稍后重试");
+    }
+  }
+
   async function makeDownloadEntry(file, existing = {}) {
-    const pageCount = await detectPdfPageCount(file);
+    let pageCount = await detectPdfPageCount(file);
     await probeServer(!serverMode);
     let src;
+    let previewPages = [];
+    const entryId = existing.id || `file-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     if (serverMode) {
       try {
         const form = new FormData();
@@ -797,6 +820,30 @@
         const data = await res.json();
         if (!data.success) throw new Error(data.error || "上传失败");
         src = data.path;
+        if (/\.pdf$/i.test(file.name)) {
+          try {
+            appApi.showToast("PDF 已保存，正在生成高清页面预览…");
+            const rendered = await appApi.buildPdfPreviewPages(file, (page, total) => {
+              appApi.showToast(`正在生成 PDF 预览 ${page} / ${total}`);
+            });
+            pageCount = rendered.numPages || pageCount;
+            const safePrefix = entryId.replace(/[^a-z0-9_-]+/gi, "-") || "pdf-preview";
+            for (const page of rendered.pages) {
+              const previewForm = new FormData();
+              const previewName = `${safePrefix}-page-${String(page.pageNumber).padStart(2, "0")}.webp`;
+              previewForm.append("file", page.blob, previewName);
+              const previewResponse = await fetch(apiUrl("/api/upload"), { method: "POST", body: previewForm });
+              const previewData = await previewResponse.json();
+              if (!previewData.success) throw new Error(previewData.error || `第 ${page.pageNumber} 页上传失败`);
+              previewPages.push(previewData.path);
+            }
+          } catch (previewError) {
+            await deletePreviewAssets(previewPages);
+            previewPages = [];
+            appApi.showToast("PDF 已保存，但页面预览生成失败：" + (previewError.message || "未知错误"));
+            console.error("PDF preview generation failed", previewError);
+          }
+        }
       } catch (err) {
         appApi.showToast("服务器上传失败，已转为浏览器临时保存: " + err.message);
         src = await readFile(file);
@@ -805,12 +852,13 @@
       src = await readFile(file);
     }
     return {
-      id: existing.id || `file-${Date.now()}-${Math.random().toString(16).slice(2)}`,
+      id: entryId,
       name: file.name,
       label: fileLabel(file.name),
       note: fileNote(file, pageCount),
       src,
-      type: file.type || "application/octet-stream"
+      type: file.type || "application/octet-stream",
+      previewPages
     };
   }
 
@@ -819,7 +867,8 @@
     if (!selected.length) return;
     snapshot();
     try {
-      const additions = await Promise.all(selected.map((file) => makeDownloadEntry(file)));
+      const additions = [];
+      for (const file of selected) additions.push(await makeDownloadEntry(file));
       appApi.setPath("downloads.files", [...appApi.getState().downloads.files, ...additions]);
       markUnsaved();
       appApi.render();
@@ -835,7 +884,9 @@
     snapshot();
     try {
       const files = [...appApi.getState().downloads.files];
-      files[activeFileIndex] = await makeDownloadEntry(file, files[activeFileIndex]);
+      const previous = files[activeFileIndex];
+      files[activeFileIndex] = await makeDownloadEntry(file, previous);
+      await deletePreviewAssets(previous?.previewPages);
       appApi.setPath("downloads.files", files);
       markUnsaved();
       appApi.render();
@@ -967,7 +1018,7 @@
 
   fileDialog.querySelector("[data-file-add]").addEventListener("change", (event) => addFiles(event.target.files));
   fileDialog.querySelector("[data-file-replace]").addEventListener("change", (event) => replaceFile(event.target.files[0]));
-  fileDialog.querySelector("[data-file-editor-list]").addEventListener("click", (event) => {
+  fileDialog.querySelector("[data-file-editor-list]").addEventListener("click", async (event) => {
     const button = event.target.closest("[data-file-action]");
     if (!button) return;
     const index = Number(button.dataset.index);
@@ -979,12 +1030,14 @@
     if (button.dataset.fileAction === "remove") {
       snapshot();
       const files = [...appApi.getState().downloads.files];
+      const removed = files[index];
       files.splice(index, 1);
       appApi.setPath("downloads.files", files);
       markUnsaved();
       appApi.render();
       renderFileManager();
-      appApi.showToast("下载文件已移除，正在自动写入项目");
+      await deletePreviewAssets(removed?.previewPages);
+      appApi.showToast("下载文件及其旧预览图已移除，正在自动写入项目");
     }
   });
 

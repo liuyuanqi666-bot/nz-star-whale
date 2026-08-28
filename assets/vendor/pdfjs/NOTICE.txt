@@ -1,0 +1,10 @@
+PDF.js browser preview runtimes
+
+- Primary build: PDF.js 6.2.108 legacy ESM build
+- Compatibility fallback: PDF.js 3.11.174 legacy classic build
+- Project: https://github.com/mozilla/pdf.js
+- Distribution source: https://www.npmjs.com/package/pdfjs-dist
+- License: Apache License 2.0 (see LICENSE in this directory)
+
+The compatibility build is loaded only when the primary module cannot run in
+the current browser. PDF rendering is invoked with isEvalSupported=false.

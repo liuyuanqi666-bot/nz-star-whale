@@ -1,6 +1,6 @@
 param(
   [int]$Port = 8321,
-  [int]$ExpectedVersion = 5,
+  [int]$ExpectedVersion = 7,
   [Parameter(Mandatory = $true)]
   [string]$NodePath
 )

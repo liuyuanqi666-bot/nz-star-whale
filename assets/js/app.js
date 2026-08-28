@@ -8,17 +8,25 @@
   let state = normalizeState(loadState());
   let stopExperienceOrbit = null;
   let stopHotelCarousel = null;
+  let stopRouteMarquees = null;
 
   const app = document.querySelector("#app");
   const appScriptUrl = document.currentScript?.src || location.href;
-  const localServerOrigin = document.baseURI;
+  const localServerOrigin = `http://${"localhost:8321"}/`;
   const pdfJsModuleUrl = location.protocol === "file:"
     ? new URL("assets/vendor/pdfjs/pdf.min.mjs", localServerOrigin).href
     : new URL("../vendor/pdfjs/pdf.min.mjs", appScriptUrl).href;
   const pdfJsWorkerUrl = location.protocol === "file:"
     ? new URL("assets/vendor/pdfjs/pdf.worker.min.mjs", localServerOrigin).href
     : new URL("../vendor/pdfjs/pdf.worker.min.mjs", appScriptUrl).href;
+  const pdfJsCompatUrl = location.protocol === "file:"
+    ? new URL("assets/vendor/pdfjs/pdf.compat.min.mjs", localServerOrigin).href
+    : new URL("../vendor/pdfjs/pdf.compat.min.mjs", appScriptUrl).href;
+  const pdfJsCompatWorkerUrl = location.protocol === "file:"
+    ? new URL("assets/vendor/pdfjs/pdf.worker.compat.min.mjs", localServerOrigin).href
+    : new URL("../vendor/pdfjs/pdf.worker.compat.min.mjs", appScriptUrl).href;
   let pdfJsPromise = null;
+  let pdfJsCompatPromise = null;
   let activePdfLoadingTask = null;
   let activePdfDocument = null;
   let activePdfRenderTask = null;
@@ -339,8 +347,8 @@
 
   function renderRoute() {
     const route = state.route;
-    const gallerySet = (stage, stageIndex) => (stage.gallery || []).map((item, itemIndex) => `
-      <article class="island-photo-card" role="button" tabindex="0" aria-pressed="false"
+    const gallerySet = (stage, stageIndex, duplicate = false) => (stage.gallery || []).map((item, itemIndex) => `
+      <article class="island-photo-card" role="button" tabindex="${duplicate ? "-1" : "0"}" aria-pressed="false"
         data-route-card data-route-stage="${stageIndex}" data-route-item="${itemIndex}">
         ${imageMarkup(item.image, `route.stages.${stageIndex}.gallery.${itemIndex}.image`)}
         <div class="island-photo-copy">
@@ -364,8 +372,8 @@
               </header>
               <div class="island-marquee-viewport">
                 <div class="island-marquee-track">
-                  <div class="island-marquee-group">${gallerySet(stage, index)}</div>
-                  <div class="island-marquee-group">${gallerySet(stage, index)}</div>
+                  <div class="island-marquee-group" data-marquee-primary>${gallerySet(stage, index)}</div>
+                  <div class="island-marquee-group" aria-hidden="true">${gallerySet(stage, index, true)}</div>
                 </div>
               </div>
             </article>`).join("")}
@@ -702,6 +710,10 @@
   };
 
   function render() {
+    if (stopRouteMarquees) {
+      stopRouteMarquees();
+      stopRouteMarquees = null;
+    }
     if (stopExperienceOrbit) {
       stopExperienceOrbit();
       stopExperienceOrbit = null;
@@ -717,9 +729,70 @@
 
     renderDownloadDialog();
     bindRails();
+    stopRouteMarquees = initRouteMarquees();
     stopExperienceOrbit = initExperienceOrbit();
     stopHotelCarousel = initHotelCarousel();
     document.dispatchEvent(new CustomEvent("travel:render"));
+  }
+
+  /* 使用第一组卡片的真实像素宽度作为循环距离，避免 max-content + 50% 在部分内核中产生断层。 */
+  function initRouteMarquees() {
+    const strips = [...document.querySelectorAll("[data-route-strip]")];
+    if (!strips.length) return () => {};
+    let stopped = false;
+    let frame = 0;
+    let resizeTimer = 0;
+    let lastViewportWidth = window.innerWidth;
+    const measuredDistances = new WeakMap();
+
+    const measure = () => {
+      frame = 0;
+      if (stopped || document.body.classList.contains("edit-mode")) return;
+      strips.forEach((strip) => {
+        const track = strip.querySelector(".island-marquee-track");
+        const primary = track?.querySelector("[data-marquee-primary]");
+        if (!track || !primary) return;
+        const distance = primary.getBoundingClientRect().width;
+        if (!Number.isFinite(distance) || distance <= 0) return;
+        const previousDistance = measuredDistances.get(track);
+        // 图片延迟加载、字体就绪和手机地址栏收放都可能触发 resize。
+        // 轨道宽度没有真正变化时保留当前动画进度，避免画面突然从头跳转。
+        if (track.classList.contains("is-ready") && Number.isFinite(previousDistance) && Math.abs(previousDistance - distance) < 0.5) return;
+        measuredDistances.set(track, distance);
+        const northbound = strip.classList.contains("island-marquee-north");
+        track.classList.remove("is-ready");
+        track.style.setProperty("--island-start", northbound ? `${-distance}px` : "0px");
+        track.style.setProperty("--island-end", northbound ? "0px" : `${-distance}px`);
+        // 强制以新的像素距离重启动画，确保缩放或横竖屏变化后仍在组边界复位。
+        void track.offsetWidth;
+        track.classList.add("is-ready");
+      });
+    };
+
+    const scheduleMeasure = () => {
+      if (stopped || frame) return;
+      frame = requestAnimationFrame(measure);
+    };
+    const handleResize = () => {
+      const viewportWidth = window.innerWidth;
+      if (Math.abs(viewportWidth - lastViewportWidth) < 1) return;
+      lastViewportWidth = viewportWidth;
+      clearTimeout(resizeTimer);
+      resizeTimer = window.setTimeout(scheduleMeasure, 120);
+    };
+
+    window.addEventListener("resize", handleResize, { passive: true });
+    window.addEventListener("orientationchange", handleResize, { passive: true });
+    if (document.fonts?.ready) document.fonts.ready.then(scheduleMeasure).catch(() => {});
+    scheduleMeasure();
+
+    return () => {
+      stopped = true;
+      if (frame) cancelAnimationFrame(frame);
+      clearTimeout(resizeTimer);
+      window.removeEventListener("resize", handleResize);
+      window.removeEventListener("orientationchange", handleResize);
+    };
   }
 
   function setCosmosScene(explorer, index) {
@@ -970,11 +1043,43 @@
 
   /* ---------- 分享 / 下载 ---------- */
 
+  function getCompatPdfJs() {
+    if (window.pdfjsLib?.getDocument) {
+      window.pdfjsLib.GlobalWorkerOptions.workerSrc = pdfJsCompatWorkerUrl;
+      return Promise.resolve(window.pdfjsLib);
+    }
+    if (!pdfJsCompatPromise) {
+      pdfJsCompatPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = pdfJsCompatUrl;
+        script.async = true;
+        script.dataset.pdfjsCompat = "";
+        script.onload = () => {
+          if (!window.pdfjsLib?.getDocument) {
+            reject(new Error("PDF.js 兼容构建未正确初始化"));
+            return;
+          }
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc = pdfJsCompatWorkerUrl;
+          resolve(window.pdfjsLib);
+        };
+        script.onerror = () => reject(new Error("PDF.js 兼容构建加载失败"));
+        document.head.appendChild(script);
+      }).catch((error) => {
+        pdfJsCompatPromise = null;
+        throw error;
+      });
+    }
+    return pdfJsCompatPromise;
+  }
+
   async function getPdfJs() {
     if (!pdfJsPromise) {
       pdfJsPromise = import(pdfJsModuleUrl).then((pdfjs) => {
         pdfjs.GlobalWorkerOptions.workerSrc = pdfJsWorkerUrl;
         return pdfjs;
+      }).catch((error) => {
+        console.warn("PDF.js 标准构建不可用，切换到兼容构建。", error);
+        return getCompatPdfJs();
       }).catch((error) => {
         pdfJsPromise = null;
         throw error;
@@ -1021,7 +1126,79 @@
     }
   }
 
-  async function openPdfViewer(src, name, note) {
+  async function buildPdfPreviewPages(file, onProgress) {
+    if (!file || !/\.pdf$/i.test(file.name || "")) return { pages: [], numPages: 0 };
+    const pdfjs = await getPdfJs();
+    const loadingTask = pdfjs.getDocument({
+      data: new Uint8Array(await file.arrayBuffer()),
+      isEvalSupported: false
+    });
+    const pdf = await loadingTask.promise;
+    const output = [];
+    try {
+      for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber += 1) {
+        const page = await pdf.getPage(pageNumber);
+        const baseViewport = page.getViewport({ scale: 1 });
+        const viewport = page.getViewport({ scale: Math.min(1080 / baseViewport.width, 2.5) });
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.ceil(viewport.width);
+        canvas.height = Math.ceil(viewport.height);
+        try {
+          await page.render({ canvasContext: canvas.getContext("2d"), viewport }).promise;
+          const blob = await new Promise((resolve) => canvas.toBlob(resolve, "image/webp", 0.82));
+          if (!blob || blob.type !== "image/webp") throw new Error(`第 ${pageNumber} 页无法生成 WebP 预览图`);
+          output.push({ pageNumber, blob });
+          onProgress?.(pageNumber, pdf.numPages);
+        } finally {
+          page.cleanup();
+          canvas.width = 1;
+          canvas.height = 1;
+        }
+        await new Promise((resolve) => requestAnimationFrame(resolve));
+      }
+      return { pages: output, numPages: pdf.numPages };
+    } finally {
+      try { await pdf.destroy(); } catch {}
+    }
+  }
+
+  async function showPdfImagePages(viewer, previewPages, pageInfo, renderToken, name) {
+    const container = viewer.querySelector(".pdf-viewer-pages");
+    const fragment = document.createDocumentFragment();
+    let firstImage;
+    previewPages.forEach((src, index) => {
+      const pageElement = document.createElement("figure");
+      const image = document.createElement("img");
+      const caption = document.createElement("figcaption");
+      pageElement.className = "pdf-image-page";
+      image.className = "pdf-page-image";
+      image.src = nativeFileUrl(src);
+      image.alt = `${name} · 第 ${index + 1} 页`;
+      image.loading = index === 0 ? "eager" : "lazy";
+      image.decoding = "async";
+      caption.textContent = `${index + 1} / ${previewPages.length}`;
+      pageElement.append(image, caption);
+      fragment.appendChild(pageElement);
+      if (!firstImage) firstImage = image;
+    });
+    container.appendChild(fragment);
+    await new Promise((resolve, reject) => {
+      if (firstImage.complete) {
+        if (firstImage.naturalWidth) resolve();
+        else reject(new Error("PDF 页面预览图加载失败"));
+        return;
+      }
+      firstImage.addEventListener("load", resolve, { once: true });
+      firstImage.addEventListener("error", () => reject(new Error("PDF 页面预览图加载失败")), { once: true });
+    });
+    if (renderToken !== pdfRenderToken) return false;
+    viewer.classList.add("is-image-preview");
+    pageInfo.textContent = `共 ${previewPages.length} 页 · 图片预览`;
+    setPdfStatus("");
+    return true;
+  }
+
+  async function openPdfViewer(src, name, note, previewPages = []) {
     const viewer = document.querySelector("#pdf-viewer");
     const pages = viewer.querySelector(".pdf-viewer-pages");
     const downloadLink = viewer.querySelector(".pdf-download");
@@ -1033,6 +1210,7 @@
     const directSrc = nativeFileUrl(src);
 
     pages.replaceChildren();
+    viewer.classList.remove("is-native-preview", "is-image-preview");
     viewer.querySelector("h3").textContent = name;
     downloadLink.href = directSrc;
     downloadLink.download = name;
@@ -1042,13 +1220,27 @@
     setPdfStatus("正在加载 PDF…");
     if (!viewer.open) viewer.showModal();
 
+    if (Array.isArray(previewPages) && previewPages.length) {
+      setPdfStatus("正在加载高清页面预览…");
+      try {
+        if (await showPdfImagePages(viewer, previewPages, pageInfo, renderToken, name)) return;
+      } catch (error) {
+        if (renderToken !== pdfRenderToken) return;
+        console.warn("PDF 页面图片预览失败，切换到动态预览。", error);
+        pages.replaceChildren();
+        viewer.classList.remove("is-image-preview");
+        setPdfStatus("页面图片未能加载，正在尝试兼容预览…");
+      }
+    }
+
     try {
       const pdfjs = await getPdfJs();
       if (renderToken !== pdfRenderToken) return;
       const response = await fetch(resolvedSrc, { cache: "no-store" });
       if (!response.ok) throw new Error(`PDF 请求失败（${response.status}）`);
       if (renderToken !== pdfRenderToken) return;
-      const source = { data: new Uint8Array(await response.arrayBuffer()) };
+      // 禁用动态代码求值，兼容旧内核并降低预览不受信任 PDF 时的风险。
+      const source = { data: new Uint8Array(await response.arrayBuffer()), isEvalSupported: false };
       const loadingTask = pdfjs.getDocument(source);
       activePdfLoadingTask = loadingTask;
       const pdf = await loadingTask.promise;
@@ -1098,8 +1290,9 @@
       fallbackFrame.src = directSrc;
       fallbackFrame.title = `${name} 浏览器预览`;
       pages.appendChild(fallbackFrame);
+      viewer.classList.add("is-native-preview");
       pageInfo.textContent = "已切换为浏览器预览";
-      setPdfStatus("内嵌预览未能加载，已切换为浏览器预览；也可使用右上角“浏览器打开”。", true);
+      setPdfStatus("兼容预览未能加载，已使用浏览器预览；也可点右上角“浏览器打开”。", true);
     }
   }
 
@@ -1283,9 +1476,11 @@
       if (action === "system-share") await systemShare();
       if (action === "view-file") {
         const btn = event.target.closest("[data-action='view-file']");
-        const src = btn?.dataset.fileSrc || "";
-        const name = btn?.dataset.fileName || "file";
-        const note = btn?.dataset.fileNote || "";
+        const index = Number(btn?.closest("[data-file-index]")?.dataset.fileIndex);
+        const file = Number.isInteger(index) ? state.downloads.files[index] : null;
+        const src = file?.src || btn?.dataset.fileSrc || "";
+        const name = file?.name || btn?.dataset.fileName || "file";
+        const note = file?.note || btn?.dataset.fileNote || "";
         if (!src) return;
         const ext = (name.split(".").pop() || "").toLowerCase();
         const isPdf = ext === "pdf" || src.startsWith("data:application/pdf");
@@ -1293,7 +1488,7 @@
           const sourceDialog = btn.closest("dialog");
           reopenDownloadDialogAfterPdf = sourceDialog?.id === "download-dialog";
           if (reopenDownloadDialogAfterPdf) sourceDialog.close();
-          openPdfViewer(src, name, note);
+          openPdfViewer(src, name, note, file?.previewPages || []);
         } else {
           reopenDownloadDialogAfterPdf = false;
           window.open(previewFileUrl(src), "_blank", "noopener");
@@ -1378,6 +1573,7 @@
       reopenDownloadDialogAfterPdf = false;
       cancelActivePdfWork();
       document.querySelector("#pdf-viewer .pdf-viewer-pages").replaceChildren();
+      document.querySelector("#pdf-viewer").classList.remove("is-native-preview", "is-image-preview");
       setPdfStatus("");
       if (shouldReopenDownloads) {
         requestAnimationFrame(() => {
@@ -1440,7 +1636,8 @@
     clearSaved() {
       localStorage.removeItem(STORAGE_KEY);
     },
-    showToast
+    showToast,
+    buildPdfPreviewPages
   };
 
   render();

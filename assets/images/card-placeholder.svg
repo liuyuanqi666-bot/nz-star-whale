@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" role="img" aria-label="待替换的图片占位图">
+  <rect width="800" height="600" fill="#131f38"/>
+  <g fill="none" stroke="#2e8fa3" stroke-width="3" opacity="0.7">
+    <circle cx="400" cy="270" r="64"/>
+    <path d="M368 296l-52 52h168l-52-52" stroke-linejoin="round"/>
+    <circle cx="424" cy="248" r="10" fill="#2e8fa3" stroke="none"/>
+  </g>
+  <text x="400" y="420" text-anchor="middle" font-family="sans-serif" font-size="30" fill="#5c8fa3" letter-spacing="6">点击替换图片</text>
+</svg>

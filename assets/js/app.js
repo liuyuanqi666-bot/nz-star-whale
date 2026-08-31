@@ -141,7 +141,16 @@
   function heroMediaMarkup(media, path) {
     if (!media || !media.src) return "";
     if (!isVideoSource(media.src)) return imageMarkup(media, path, "hero-image", 16 / 9);
-    return `<video class="hero-image hero-video" src="${escapeHtml(media.src)}" style="object-position:${escapeHtml(media.focus || "center")}" aria-label="${escapeHtml(media.alt || "旅行主视觉视频")}" data-image-path="${path}.src" data-alt-path="${path}.alt" data-focus-path="${path}.focus" data-crop-ratio="${16 / 9}" autoplay muted loop playsinline preload="metadata"></video>`;
+    const crop = media.desktopCrop || {};
+    const rawX = Number(crop.x);
+    const rawY = Number(crop.y);
+    const rawZoom = Number(crop.zoom);
+    const cropX = Math.max(0, Math.min(100, Number.isFinite(rawX) ? rawX : 50));
+    const cropY = Math.max(0, Math.min(100, Number.isFinite(rawY) ? rawY : 50));
+    const cropZoom = Math.max(1, Math.min(3, Number.isFinite(rawZoom) ? rawZoom : 1));
+    const cropStyle = `--hero-video-x:${cropX}%;--hero-video-y:${cropY}%;--hero-video-zoom:${cropZoom}`;
+    const poster = media.poster ? ` poster="${escapeHtml(media.poster)}"` : "";
+    return `<video class="hero-image hero-video" src="${escapeHtml(media.src)}"${poster} style="${cropStyle}" aria-label="${escapeHtml(media.alt || "旅行主视觉视频")}" data-image-path="${path}.src" data-alt-path="${path}.alt" data-focus-path="${path}.focus" data-video-crop-path="${path}.desktopCrop" data-crop-ratio="${16 / 9}" autoplay muted loop playsinline preload="metadata"></video>`;
   }
 
   function imageBadge(image) {
@@ -1198,7 +1207,7 @@
     return true;
   }
 
-  async function openPdfViewer(src, name, note, previewPages = []) {
+  async function openPdfViewer(src, name, note, previewPages = [], downloadSrc = src, downloadName = name) {
     const viewer = document.querySelector("#pdf-viewer");
     const pages = viewer.querySelector(".pdf-viewer-pages");
     const downloadLink = viewer.querySelector(".pdf-download");
@@ -1208,12 +1217,14 @@
     const renderToken = ++pdfRenderToken;
     const resolvedSrc = previewFileUrl(src);
     const directSrc = nativeFileUrl(src);
+    const directDownloadSrc = nativeFileUrl(downloadSrc);
 
     pages.replaceChildren();
     viewer.classList.remove("is-native-preview", "is-image-preview");
     viewer.querySelector("h3").textContent = name;
-    downloadLink.href = directSrc;
-    downloadLink.download = name;
+    downloadLink.href = directDownloadSrc;
+    downloadLink.download = downloadName;
+    downloadLink.textContent = `下载 ${(downloadName.split(".").pop() || "文件").toUpperCase()}`;
     nativeLink.href = directSrc;
     const pageMatch = String(note || "").match(/(\d+)\s*页/);
     pageInfo.textContent = pageMatch ? `预计 ${pageMatch[1]} 页` : "";
@@ -1484,11 +1495,14 @@
         if (!src) return;
         const ext = (name.split(".").pop() || "").toLowerCase();
         const isPdf = ext === "pdf" || src.startsWith("data:application/pdf");
-        if (isPdf) {
+        const previewSrc = file?.previewSrc || src;
+        const previewIsPdf = /\.pdf(?:[?#].*)?$/i.test(previewSrc) || previewSrc.startsWith("data:application/pdf");
+        const hasPagePreview = Array.isArray(file?.previewPages) && file.previewPages.length > 0;
+        if (isPdf || previewIsPdf || hasPagePreview) {
           const sourceDialog = btn.closest("dialog");
           reopenDownloadDialogAfterPdf = sourceDialog?.id === "download-dialog";
           if (reopenDownloadDialogAfterPdf) sourceDialog.close();
-          openPdfViewer(src, name, note, file?.previewPages || []);
+          openPdfViewer(previewSrc, name, note, file?.previewPages || [], src, name);
         } else {
           reopenDownloadDialogAfterPdf = false;
           window.open(previewFileUrl(src), "_blank", "noopener");

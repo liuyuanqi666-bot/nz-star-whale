@@ -22,7 +22,7 @@ const os = require("os");
 const { spawn } = require("child_process");
 
 const PORT = process.env.PORT || 8321;
-const SERVER_VERSION = 7;
+const SERVER_VERSION = 10;
 const LOCAL_HOSTNAME = "localhost";
 const ROOT = path.join(__dirname, "..", "..");
 const FILES_DIR = path.join(ROOT, "assets", "files");
@@ -57,6 +57,8 @@ const MIME = {
   ".mov": "video/quicktime",
   ".svg": "image/svg+xml",
   ".pdf": "application/pdf",
+  ".doc": "application/msword",
+  ".docx": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
   ".woff2": "font/woff2",
   ".woff": "font/woff",
   ".ttf": "font/ttf",
@@ -148,17 +150,129 @@ function runFfmpeg(args) {
   });
 }
 
-async function compressUploadedMedia(filePart, filename) {
+function powershellLiteral(value) {
+  return `'${String(value).replace(/'/g, "''")}'`;
+}
+
+function createDocxPreview(docxPath, originalName) {
+  const baseName = path.basename(originalName, path.extname(originalName));
+  const output = uniqueFilePath(FILES_DIR, `${baseName}-预览`, ".pdf");
+  const script = `
+$ErrorActionPreference = 'Stop'
+$inputFile = ${powershellLiteral(docxPath)}
+$outputFile = ${powershellLiteral(output.filePath)}
+$word = $null
+$document = $null
+try {
+  $word = New-Object -ComObject Word.Application
+  $word.Visible = $false
+  $word.DisplayAlerts = 0
+  $document = $word.Documents.Open($inputFile, $false, $true)
+  $document.ExportAsFixedFormat($outputFile, 17)
+} finally {
+  if ($document) { $document.Close($false) }
+  if ($word) { $word.Quit() }
+  if ($document) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($document) }
+  if ($word) { [void][Runtime.InteropServices.Marshal]::ReleaseComObject($word) }
+  [GC]::Collect()
+  [GC]::WaitForPendingFinalizers()
+}`;
+  const encoded = Buffer.from(script, "utf16le").toString("base64");
+  return new Promise((resolve, reject) => {
+    const child = spawn("powershell.exe", ["-NoProfile", "-NonInteractive", "-STA", "-EncodedCommand", encoded], { windowsHide: true });
+    let diagnostics = "";
+    const timer = setTimeout(() => {
+      child.kill();
+      reject(new Error("DOCX 预览生成超时，请确认 Microsoft Word 可正常启动"));
+    }, 60000);
+    child.stderr.on("data", (chunk) => { diagnostics = (diagnostics + chunk.toString("utf8")).slice(-8000); });
+    child.on("error", (error) => { clearTimeout(timer); reject(error); });
+    child.on("close", (code) => {
+      clearTimeout(timer);
+      if (code === 0 && fs.existsSync(output.filePath)) {
+        resolve({ previewPath: `assets/files/${output.finalName}`, previewName: output.finalName });
+      } else {
+        try { if (fs.existsSync(output.filePath)) fs.unlinkSync(output.filePath); } catch {}
+        reject(new Error(diagnostics || "无法调用 Microsoft Word 生成 DOCX 预览"));
+      }
+    });
+  });
+}
+
+function resolveReplacementMedia(relativePath, expectedType) {
+  const normalized = String(relativePath || "").trim().replace(/\\/g, "/");
+  if (!normalized) return null;
+  if (!/^assets\/images\/[^/]+$/i.test(normalized)) {
+    const error = new Error("只能替换 assets/images 中已有的单个媒体文件");
+    error.httpStatus = 400;
+    throw error;
+  }
+
+  const filePath = path.resolve(ROOT, ...normalized.split("/"));
+  if (path.dirname(filePath).toLowerCase() !== path.resolve(IMAGES_DIR).toLowerCase()) {
+    const error = new Error("替换路径不在媒体目录中");
+    error.httpStatus = 400;
+    throw error;
+  }
+  if (!fs.existsSync(filePath) || !fs.statSync(filePath).isFile()) {
+    const error = new Error("要替换的原媒体文件不存在，请刷新页面后重试");
+    error.httpStatus = 409;
+    throw error;
+  }
+
+  const extension = path.extname(filePath).toLowerCase();
+  const mediaType = IMAGE_EXTENSIONS.has(extension) ? "image" : VIDEO_EXTENSIONS.has(extension) ? "video" : "";
+  if (mediaType !== expectedType) {
+    const error = new Error(expectedType === "image" ? "图片只能替换原图片" : "视频只能替换原视频");
+    error.httpStatus = 400;
+    throw error;
+  }
+  return {
+    relativePath: normalized,
+    filePath,
+    baseName: path.basename(filePath, extension),
+  };
+}
+
+function promoteConvertedFile(tempFile, finalFile, replacedFile = null) {
+  const finalExists = fs.existsSync(finalFile);
+  const backupFile = `${finalFile}.replace-${process.pid}-${Date.now()}.bak`;
+  const stagingFile = path.join(path.dirname(finalFile), `.${path.basename(finalFile)}.incoming-${process.pid}-${Date.now()}`);
+  try {
+    // 系统临时目录和项目可能位于不同磁盘，先复制到目标目录才能安全地同盘替换。
+    fs.copyFileSync(tempFile, stagingFile);
+    if (finalExists) fs.renameSync(finalFile, backupFile);
+    fs.renameSync(stagingFile, finalFile);
+    if (replacedFile && path.resolve(replacedFile) !== path.resolve(finalFile) && fs.existsSync(replacedFile)) {
+      fs.unlinkSync(replacedFile);
+    }
+    if (fs.existsSync(backupFile)) fs.unlinkSync(backupFile);
+  } catch (error) {
+    try { if (fs.existsSync(stagingFile)) fs.unlinkSync(stagingFile); } catch {}
+    try { if (fs.existsSync(finalFile)) fs.unlinkSync(finalFile); } catch {}
+    try { if (fs.existsSync(backupFile)) fs.renameSync(backupFile, finalFile); } catch {}
+    throw error;
+  }
+}
+
+async function compressUploadedMedia(filePart, filename, replacePath = "", posterReplacePath = "") {
   const sourceExtension = path.extname(filename).toLowerCase();
   const isImage = IMAGE_EXTENSIONS.has(sourceExtension);
   const isVideo = VIDEO_EXTENSIONS.has(sourceExtension);
   if (!isImage && !isVideo) return null;
 
-  const safeBase = path.basename(filename, sourceExtension).replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "media";
+  const mediaType = isImage ? "image" : "video";
+  const replacement = resolveReplacementMedia(replacePath, mediaType);
+  const posterReplacement = isVideo ? resolveReplacementMedia(posterReplacePath, "image") : null;
+  const safeBase = replacement?.baseName || path.basename(filename, sourceExtension).replace(/[^\p{L}\p{N}._-]+/gu, "-").replace(/^-+|-+$/g, "") || "media";
   const outputExtension = isImage ? ".webp" : ".mp4";
-  const output = uniqueFilePath(IMAGES_DIR, safeBase, outputExtension);
+  const output = replacement
+    ? { finalName: `${safeBase}${outputExtension}`, filePath: path.join(IMAGES_DIR, `${safeBase}${outputExtension}`) }
+    : uniqueFilePath(IMAGES_DIR, safeBase, outputExtension);
   const tempDirectory = fs.mkdtempSync(path.join(os.tmpdir(), "nz-star-whale-media-"));
   const tempInput = path.join(tempDirectory, `input${sourceExtension || ".bin"}`);
+  const tempOutput = path.join(tempDirectory, `output${outputExtension}`);
+  const tempPoster = path.join(tempDirectory, "poster.webp");
   fs.writeFileSync(tempInput, filePart.body);
 
   const args = isImage
@@ -166,30 +280,47 @@ async function compressUploadedMedia(filePart, filename) {
         "-hide_banner", "-loglevel", "error", "-y", "-i", tempInput,
         "-vf", "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease",
         "-frames:v", "1", "-c:v", "libwebp", "-quality", "80", "-compression_level", "6",
-        output.filePath,
+        tempOutput,
       ]
     : [
         "-hide_banner", "-loglevel", "error", "-y", "-i", tempInput,
         "-map", "0:v:0", "-map", "0:a?", "-sn", "-map_metadata", "-1",
-        "-vf", "scale=w='min(1920,iw)':h='min(1080,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
-        "-c:v", "libx264", "-preset", "medium", "-crf", "28", "-pix_fmt", "yuv420p",
+        "-vf", "scale=w='min(1920,iw)':h='min(1920,ih)':force_original_aspect_ratio=decrease:force_divisible_by=2",
+        "-c:v", "libx264", "-preset", "slow", "-crf", "20", "-pix_fmt", "yuv420p",
+        "-r", "30", "-fps_mode", "cfr",
         "-c:a", "aac", "-b:a", "128k", "-ac", "2", "-movflags", "+faststart",
-        output.filePath,
+        tempOutput,
       ];
 
   try {
     await runFfmpeg(args);
+    let posterOutput = null;
+    if (isVideo) {
+      const posterBase = posterReplacement?.baseName || `${safeBase}-poster`;
+      posterOutput = posterReplacement
+        ? { finalName: `${posterBase}.webp`, filePath: path.join(IMAGES_DIR, `${posterBase}.webp`) }
+        : uniqueFilePath(IMAGES_DIR, posterBase, ".webp");
+      await runFfmpeg([
+        "-hide_banner", "-loglevel", "error", "-y", "-ss", "0.5", "-i", tempOutput,
+        "-frames:v", "1", "-vf", "scale=w='min(1280,iw)':h='min(1280,ih)':force_original_aspect_ratio=decrease",
+        "-c:v", "libwebp", "-quality", "82", "-compression_level", "6", tempPoster,
+      ]);
+    }
+
+    promoteConvertedFile(tempOutput, output.filePath, replacement?.filePath || null);
+    if (posterOutput) promoteConvertedFile(tempPoster, posterOutput.filePath, posterReplacement?.filePath || null);
     const stat = fs.statSync(output.filePath);
     return {
       path: `assets/images/${output.finalName}`,
+      ...(posterOutput ? { posterPath: `assets/images/${posterOutput.finalName}` } : {}),
       name: output.finalName,
       size: stat.size,
       originalSize: filePart.body.length,
       compressed: true,
-      mediaType: isImage ? "image" : "video",
+      replaced: Boolean(replacement),
+      mediaType,
     };
   } catch (error) {
-    try { if (fs.existsSync(output.filePath)) fs.unlinkSync(output.filePath); } catch {}
     throw error;
   } finally {
     try { fs.rmSync(tempDirectory, { recursive: true, force: true }); } catch {}
@@ -255,6 +386,8 @@ const server = http.createServer(async (req, res) => {
     const buffer = await readBody(req);
     const parts = parseMultipart(buffer, boundaryMatch[1]);
     const filePart = parts.find((p) => p.filename);
+    const replacePath = parts.find((p) => p.name === "replacePath" && !p.filename)?.body.toString("utf8").trim() || "";
+    const posterReplacePath = parts.find((p) => p.name === "posterReplacePath" && !p.filename)?.body.toString("utf8").trim() || "";
     if (!filePart || !filePart.body || filePart.body.length === 0) {
       sendError(res, 400, "No file uploaded");
       return;
@@ -267,12 +400,12 @@ const server = http.createServer(async (req, res) => {
     const isMedia = IMAGE_EXTENSIONS.has(sourceExtension) || VIDEO_EXTENSIONS.has(sourceExtension);
     if (isMedia) {
       try {
-        const result = await compressUploadedMedia(filePart, filename);
+        const result = await compressUploadedMedia(filePart, filename, replacePath, posterReplacePath);
         sendJSON(res, 200, { success: true, ...result });
         const savedPercent = result.originalSize > 0 ? Math.round((1 - result.size / result.originalSize) * 100) : 0;
         console.log("[MEDIA]", result.path, `(${(result.size / 1024).toFixed(1)} KB, ${savedPercent}% smaller)`);
       } catch (error) {
-        sendError(res, 500, error.message || "媒体压缩失败");
+        sendError(res, error.httpStatus || 500, error.message || "媒体压缩失败");
       }
       return;
     }
@@ -292,13 +425,21 @@ const server = http.createServer(async (req, res) => {
     const filePath = path.join(targetDirectory, finalName);
     fs.writeFileSync(filePath, filePart.body);
     const relativePath = relativeDirectory + finalName;
+    let companionPreview = {};
+    if (sourceExtension === ".docx") {
+      try {
+        companionPreview = await createDocxPreview(filePath, finalName);
+      } catch (error) {
+        companionPreview = { previewError: error.message || "DOCX 预览生成失败" };
+      }
+    }
 
-    sendJSON(res, 200, { success: true, path: relativePath, name: finalName, size: filePart.body.length });
+    sendJSON(res, 200, { success: true, path: relativePath, name: finalName, size: filePart.body.length, ...companionPreview });
     console.log("[UPLOAD]", relativePath, `(${(filePart.body.length / 1024).toFixed(1)} KB)`);
     return;
   }
 
-  // API: delete generated PDF preview pages only. Ordinary site images are never eligible.
+  // API: delete generated page images and DOCX companion preview PDFs only.
   if (pathname === "/api/delete-assets" && req.method === "POST") {
     if (!isLocalEditorRequest(req)) {
       sendError(res, 403, "Editing is only allowed from this computer via localhost");
@@ -315,14 +456,18 @@ const server = http.createServer(async (req, res) => {
     const deleted = [];
     const ignored = [];
     const imagesRoot = path.resolve(IMAGES_DIR) + path.sep;
+    const filesRoot = path.resolve(FILES_DIR) + path.sep;
     for (const value of requested) {
       const relativePath = String(value || "").replace(/\\/g, "/");
-      if (!/^assets\/images\/.*-page-\d+.*\.webp$/i.test(relativePath)) {
+      const isPageImage = /^assets\/images\/.*-page-\d+.*\.webp$/i.test(relativePath);
+      const isCompanionPdf = /^assets\/files\/.*-预览(?:_\d+)?\.pdf$/i.test(relativePath);
+      if (!isPageImage && !isCompanionPdf) {
         ignored.push(relativePath);
         continue;
       }
       const absolutePath = path.resolve(ROOT, relativePath);
-      if (!absolutePath.toLowerCase().startsWith(imagesRoot.toLowerCase())) {
+      const allowedRoot = isPageImage ? imagesRoot : filesRoot;
+      if (!absolutePath.toLowerCase().startsWith(allowedRoot.toLowerCase())) {
         ignored.push(relativePath);
         continue;
       }
@@ -335,7 +480,7 @@ const server = http.createServer(async (req, res) => {
       }
     }
     sendJSON(res, 200, { success: true, deleted, ignored });
-    if (deleted.length) console.log("[DELETE PDF PREVIEW]", deleted.length, "file(s)");
+    if (deleted.length) console.log("[DELETE DOCUMENT PREVIEW]", deleted.length, "file(s)");
     return;
   }
 

@@ -4,7 +4,7 @@
 
   const appApi = window.TravelApp;
   const EDITOR_PIN = "6688";
-  const EXPECTED_SERVER_VERSION = 7;
+  const EXPECTED_SERVER_VERSION = 10;
   const LOCAL_API_ORIGIN = `http://${"localhost:8321"}`;
   const apiUrl = (path) => location.protocol === "file:" ? `${LOCAL_API_ORIGIN}${path}` : path;
   let mode = "visitor";
@@ -18,6 +18,8 @@
   let cropOffsetY = 0;
   let cropDrag = null;
   let cropDropDepth = 0;
+  let videoCrop = { x: 50, y: 50, zoom: 1 };
+  let videoCropDrag = null;
   let serverMode = false;
   let serverReady = false;
   let serverProbePromise = null;
@@ -117,7 +119,19 @@
             <button type="button" data-image-action="recenter">重新居中</button>
           </div>
         </div>
+        <div class="video-crop-workspace" data-video-crop-workspace hidden>
+          <div class="video-crop-frame" data-video-crop-frame tabindex="0" aria-label="桌面横版视频取景预览，可拖动调整位置">
+            <video muted loop playsinline autoplay preload="metadata"></video>
+            <span class="crop-frame-hint">拖动画面选择桌面横版展示位置</span>
+          </div>
+          <div class="crop-controls">
+            <label><span>画面大小</span><input type="range" min="1" max="3" step="0.01" value="1" data-video-crop-zoom /></label>
+            <button type="button" data-image-action="video-recenter">重新居中</button>
+          </div>
+          <small class="video-crop-note">这里只调整电脑端 16:9 取景；手机端始终保留完整竖版画面。</small>
+        </div>
         <button type="button" class="image-primary" data-image-action="crop" disabled>使用这个画面</button>
+        <button type="button" class="image-primary" data-image-action="video-crop" hidden>保存桌面取景</button>
       </section>
       <section class="image-source-panel" data-image-panel="url" hidden>
         <label>图片 URL<input type="url" placeholder="https://…" /></label>
@@ -145,7 +159,7 @@
       <button class="dialog-close" type="button" aria-label="关闭">×</button>
       <p class="eyebrow dark">TRIP DOCUMENTS</p>
       <h2>管理行程文件</h2>
-      <p>可一次上传多份 PDF、Word、Excel、PPT 或压缩包。PDF 保存时会自动生成 WebP 页面预览，兼容手机与旧版浏览器。</p>
+      <p>可一次上传多份 PDF、Word、Excel、PPT 或压缩包。PDF 与 DOCX 保存时会自动生成 WebP 页面预览，兼容手机与旧版浏览器。</p>
       <label class="upload-drop">新增一个或多个文件<input type="file" data-file-add multiple accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" /></label>
       <input type="file" data-file-replace hidden accept=".pdf,.doc,.docx,.xls,.xlsx,.ppt,.pptx,.zip" />
       <div class="file-editor-list" data-file-editor-list></div>
@@ -526,7 +540,10 @@
     imageDialog.querySelector("[data-crop-zoom]").value = "1";
     imageDialog.querySelector("[data-crop-empty]").hidden = true;
     imageDialog.querySelector("[data-crop-workspace]").hidden = false;
+    imageDialog.querySelector("[data-video-crop-workspace]").hidden = true;
     imageDialog.querySelector("[data-image-action='crop']").disabled = false;
+    imageDialog.querySelector("[data-image-action='crop']").hidden = false;
+    imageDialog.querySelector("[data-image-action='video-crop']").hidden = true;
     renderCrop();
   }
 
@@ -549,6 +566,59 @@
     return Boolean(file && (file.type?.startsWith("video/") || /\.(mp4|webm|mov|m4v)$/i.test(file.name || "")));
   }
 
+  function isVideoSource(src = "") {
+    return /^data:video\//i.test(src) || /\.(mp4|webm|mov|m4v)(?:[?#].*)?$/i.test(src);
+  }
+
+  function normalizeVideoCrop(value = {}) {
+    const rawX = Number(value.x);
+    const rawY = Number(value.y);
+    const rawZoom = Number(value.zoom);
+    const round = (number) => Math.round(number * 100) / 100;
+    return {
+      x: round(Math.max(0, Math.min(100, Number.isFinite(rawX) ? rawX : 50))),
+      y: round(Math.max(0, Math.min(100, Number.isFinite(rawY) ? rawY : 50))),
+      zoom: round(Math.max(1, Math.min(3, Number.isFinite(rawZoom) ? rawZoom : 1)))
+    };
+  }
+
+  function renderVideoCrop() {
+    const video = imageDialog.querySelector("[data-video-crop-frame] video");
+    videoCrop = normalizeVideoCrop(videoCrop);
+    video.style.objectPosition = `${videoCrop.x}% ${videoCrop.y}%`;
+    video.style.transformOrigin = `${videoCrop.x}% ${videoCrop.y}%`;
+    video.style.transform = `scale(${videoCrop.zoom})`;
+    imageDialog.querySelector("[data-video-crop-zoom]").value = String(videoCrop.zoom);
+  }
+
+  function initializeVideoCrop(src, crop = {}) {
+    const video = imageDialog.querySelector("[data-video-crop-frame] video");
+    videoCrop = normalizeVideoCrop(crop);
+    video.src = src;
+    video.poster = appApi.getPath("hero.image.poster") || "";
+    imageDialog.querySelector("[data-crop-empty]").hidden = true;
+    imageDialog.querySelector("[data-crop-workspace]").hidden = true;
+    imageDialog.querySelector("[data-image-action='crop']").hidden = true;
+    imageDialog.querySelector("[data-video-crop-workspace]").hidden = false;
+    imageDialog.querySelector("[data-image-action='video-crop']").hidden = false;
+    renderVideoCrop();
+    video.play().catch(() => {});
+  }
+
+  function applyVideoCrop() {
+    const cropPath = imageDialog.dataset.videoCropPath || "hero.image.desktopCrop";
+    snapshot();
+    appApi.setPath(cropPath, normalizeVideoCrop(videoCrop));
+    appApi.setPath("hero.image.mobileCrop", { x: 50, y: 50, zoom: 1 });
+    if (imageDialog.dataset.altPath) {
+      appApi.setPath(imageDialog.dataset.altPath, imageDialog.querySelector("[data-image-alt]").value.trim());
+    }
+    markUnsaved();
+    imageDialog.close();
+    appApi.render();
+    appApi.showToast("桌面横版取景已保存，手机端继续显示完整竖版画面");
+  }
+
   async function applyVideoFile(file) {
     if (!file || !isVideoFile(file) || activeImagePath !== "hero.image.src") {
       appApi.showToast("视频目前仅支持上传到页面主视觉，建议使用 MP4 或 WEBM");
@@ -565,10 +635,15 @@
       appApi.showToast("正在压缩视频，请保持页面打开…");
       const form = new FormData();
       form.append("file", file);
+      const currentVideo = appApi.getPath(activeImagePath);
+      const currentPoster = appApi.getPath("hero.image.poster");
+      if (/^assets\/images\/[^/]+$/i.test(currentVideo || "")) form.append("replacePath", currentVideo);
+      if (/^assets\/images\/[^/]+$/i.test(currentPoster || "")) form.append("posterReplacePath", currentPoster);
       const res = await fetch(apiUrl("/api/upload"), { method: "POST", body: form });
       const data = await res.json();
       if (!data.success) throw new Error(data.error || "上传失败");
       mediaUrl = data.path;
+      if (data.posterPath) appApi.setPath("hero.image.poster", data.posterPath);
     } catch (error) {
       appApi.showToast("视频压缩或保存失败: " + error.message);
       return;
@@ -580,9 +655,8 @@
       appApi.setPath(imageDialog.dataset.altPath, description);
     }
     markUnsaved();
-    imageDialog.close();
-    appApi.render();
-    appApi.showToast("主视觉视频已压缩为 MP4，正在自动写入项目");
+    initializeVideoCrop(mediaUrl, { x: 50, y: 50, zoom: 1 });
+    appApi.showToast("视频已转为高清 MP4，请拖动并缩放选择桌面横版画面");
   }
 
   async function prepareMediaFile(file) {
@@ -617,6 +691,8 @@
         });
         const form = new FormData();
         form.append("file", blob, "cropped-image.png");
+        const currentImage = appApi.getPath(activeImagePath);
+        if (/^assets\/images\/[^/]+$/i.test(currentImage || "")) form.append("replacePath", currentImage);
         const res = await fetch(apiUrl("/api/upload"), { method: "POST", body: form });
         const data = await res.json();
         if (data.success) {
@@ -666,13 +742,13 @@
     imageDialog.querySelector("[data-upload-label]").textContent = allowVideo ? "选择图片 / 视频" : "选择图片";
     imageDialog.querySelector("[data-media-dialog-title]").textContent = allowVideo ? "调整主视觉图片或视频" : "调整展示画面";
     imageDialog.querySelector("[data-media-dialog-copy]").textContent = allowVideo
-      ? "图片可裁切并保存为 WebP；视频会压缩为 1080p MP4，并自动静音、循环、铺满主视觉。"
+      ? "图片可裁切并保存为 WebP；视频会保留高清竖版，电脑端可拖动和缩放选择 16:9 取景。"
       : "上传本地图片后，可在固定版位中拖动并缩放；使用 URL 时通过焦点控制展示位置。";
     imageDialog.querySelector("[data-image-alt]").value = image.alt || image.getAttribute("aria-label") || "";
     const imgHint = imageDialog.querySelector("[data-crop-empty] small");
     if (imgHint) {
       imgHint.textContent = serverMode
-        ? `本地服务器模式已启用：图片会转为 WebP，${allowVideo ? "视频会转为 1080p MP4，" : ""}并自动保存到 assets/images/。`
+        ? `本地服务器模式已启用：图片会转为 WebP，${allowVideo ? "视频会转为高清兼容 MP4，" : ""}并自动保存到 assets/images/。`
         : allowVideo
           ? "支持 JPG、PNG、WEBP、MP4、WEBM；视频压缩与永久保存需要运行 start.bat。"
           : "支持 JPG、PNG、WEBP；图片会缩放并转换为 WebP。";
@@ -680,12 +756,21 @@
     imageDialog.querySelector("[data-crop-ratio]").textContent = `当前版位 ${cropRatioLabel(cropRatio)} · 拖动并缩放决定展示范围`;
     imageDialog.querySelector("[data-crop-empty]").hidden = false;
     imageDialog.querySelector("[data-crop-workspace]").hidden = true;
+    imageDialog.querySelector("[data-video-crop-workspace]").hidden = true;
     imageDialog.querySelector("[data-image-action='crop']").disabled = true;
+    imageDialog.querySelector("[data-image-action='crop']").hidden = false;
+    imageDialog.querySelector("[data-image-action='video-crop']").hidden = true;
     imageDialog.dataset.focusPath = image.dataset.focusPath;
     imageDialog.dataset.altPath = image.dataset.altPath;
+    imageDialog.dataset.videoCropPath = image.dataset.videoCropPath || "";
     switchImageSource("local");
     if (imageDialog.open) imageDialog.close();
     imageDialog.showModal();
+    const currentSource = appApi.getPath(activeImagePath) || image.currentSrc || image.src || "";
+    if (allowVideo && isVideoSource(currentSource)) {
+      const cropPath = imageDialog.dataset.videoCropPath || "hero.image.desktopCrop";
+      initializeVideoCrop(currentSource, appApi.getPath(cropPath) || {});
+    }
   }
 
   /* ---------- 文件管理 ---------- */
@@ -702,7 +787,7 @@
 
   function fileNote(file, pageCount = null) {
     const extension = (file.name.split(".").pop() || "FILE").toUpperCase();
-    const pages = extension === "PDF" && pageCount ? ` · ${pageCount}页` : "";
+    const pages = ["PDF", "DOCX"].includes(extension) && pageCount ? ` · ${pageCount}页` : "";
     return `${extension}${pages} · ${formatFileSize(file.size)}`;
   }
 
@@ -780,17 +865,18 @@
     const hint = fileDialog.querySelector(".image-warning");
     if (hint) {
       hint.textContent = serverMode
-        ? "本地服务器模式已启用：文件保存到 assets/files/；PDF 还会自动生成 WebP 页面预览。"
+        ? "本地服务器模式已启用：文件保存到 assets/files/；PDF 与 DOCX 会自动生成 WebP 页面预览。"
         : "本地服务器未连接：上传的文件仅保存在当前浏览器中，换设备或清缓存后会丢失。";
     }
     if (fileDialog.open) fileDialog.close();
     fileDialog.showModal();
   }
 
-  async function deletePreviewAssets(previewPages) {
+  async function deletePreviewAssets(previewPages, previewSrc = "") {
     const paths = Array.isArray(previewPages)
       ? previewPages.filter((path) => /^assets\/images\/.*-page-\d+.*\.webp$/i.test(path))
       : [];
+    if (/^assets\/files\/.*-预览(?:_\d+)?\.pdf$/i.test(previewSrc)) paths.push(previewSrc);
     if (!serverMode || !paths.length) return;
     try {
       const response = await fetch(apiUrl("/api/delete-assets"), {
@@ -810,6 +896,7 @@
     let pageCount = await detectPdfPageCount(file);
     await probeServer(!serverMode);
     let src;
+    let previewSrc = "";
     let previewPages = [];
     const entryId = existing.id || `file-${Date.now()}-${Math.random().toString(16).slice(2)}`;
     if (serverMode) {
@@ -820,11 +907,26 @@
         const data = await res.json();
         if (!data.success) throw new Error(data.error || "上传失败");
         src = data.path;
-        if (/\.pdf$/i.test(file.name)) {
+        let previewFile = /\.pdf$/i.test(file.name) ? file : null;
+        if (data.previewPath) {
+          previewSrc = data.previewPath;
           try {
-            appApi.showToast("PDF 已保存，正在生成高清页面预览…");
-            const rendered = await appApi.buildPdfPreviewPages(file, (page, total) => {
-              appApi.showToast(`正在生成 PDF 预览 ${page} / ${total}`);
+            const previewResponse = await fetch(apiUrl("/" + data.previewPath.replace(/^\/+/, "")), { cache: "no-store" });
+            if (!previewResponse.ok) throw new Error(`DOCX 预览文件读取失败（${previewResponse.status}）`);
+            const previewBlob = await previewResponse.blob();
+            previewFile = new File([previewBlob], data.previewName || "document-preview.pdf", { type: "application/pdf" });
+          } catch (previewReadError) {
+            previewFile = null;
+            appApi.showToast("DOCX 已保存，但页面预览读取失败：" + previewReadError.message);
+          }
+        } else if (data.previewError) {
+          appApi.showToast("DOCX 已保存，但无法生成页面预览：" + data.previewError);
+        }
+        if (previewFile) {
+          try {
+            appApi.showToast(`${previewSrc ? "DOCX" : "PDF"} 已保存，正在生成高清页面预览…`);
+            const rendered = await appApi.buildPdfPreviewPages(previewFile, (page, total) => {
+              appApi.showToast(`正在生成页面预览 ${page} / ${total}`);
             });
             pageCount = rendered.numPages || pageCount;
             const safePrefix = entryId.replace(/[^a-z0-9_-]+/gi, "-") || "pdf-preview";
@@ -858,6 +960,7 @@
       note: fileNote(file, pageCount),
       src,
       type: file.type || "application/octet-stream",
+      ...(previewSrc ? { previewSrc, previewType: "application/pdf" } : {}),
       previewPages
     };
   }
@@ -886,7 +989,7 @@
       const files = [...appApi.getState().downloads.files];
       const previous = files[activeFileIndex];
       files[activeFileIndex] = await makeDownloadEntry(file, previous);
-      await deletePreviewAssets(previous?.previewPages);
+      await deletePreviewAssets(previous?.previewPages, previous?.previewSrc);
       appApi.setPath("downloads.files", files);
       markUnsaved();
       appApi.render();
@@ -984,6 +1087,45 @@
     renderCrop();
   });
   imageDialog.querySelector("[data-image-action='crop']").addEventListener("click", applyCrop);
+  imageDialog.querySelector("[data-video-crop-zoom]").addEventListener("input", (event) => {
+    videoCrop.zoom = Number(event.target.value);
+    renderVideoCrop();
+  });
+  imageDialog.querySelector("[data-image-action='video-recenter']").addEventListener("click", () => {
+    videoCrop = { x: 50, y: 50, zoom: 1 };
+    renderVideoCrop();
+  });
+  imageDialog.querySelector("[data-image-action='video-crop']").addEventListener("click", applyVideoCrop);
+
+  const videoCropFrame = imageDialog.querySelector("[data-video-crop-frame]");
+  videoCropFrame.addEventListener("pointerdown", (event) => {
+    videoCropDrag = { x: event.clientX, y: event.clientY, crop: { ...videoCrop } };
+    videoCropFrame.classList.add("dragging");
+    videoCropFrame.setPointerCapture(event.pointerId);
+  });
+  videoCropFrame.addEventListener("pointermove", (event) => {
+    if (!videoCropDrag) return;
+    const bounds = videoCropFrame.getBoundingClientRect();
+    videoCrop.x = videoCropDrag.crop.x - ((event.clientX - videoCropDrag.x) / Math.max(1, bounds.width)) * 100;
+    videoCrop.y = videoCropDrag.crop.y - ((event.clientY - videoCropDrag.y) / Math.max(1, bounds.height)) * 100;
+    renderVideoCrop();
+  });
+  const finishVideoCropDrag = () => {
+    videoCropDrag = null;
+    videoCropFrame.classList.remove("dragging");
+  };
+  videoCropFrame.addEventListener("pointerup", finishVideoCropDrag);
+  videoCropFrame.addEventListener("pointercancel", finishVideoCropDrag);
+  videoCropFrame.addEventListener("keydown", (event) => {
+    if (!["ArrowLeft", "ArrowRight", "ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    const step = event.shiftKey ? 5 : 1;
+    if (event.key === "ArrowLeft") videoCrop.x -= step;
+    if (event.key === "ArrowRight") videoCrop.x += step;
+    if (event.key === "ArrowUp") videoCrop.y -= step;
+    if (event.key === "ArrowDown") videoCrop.y += step;
+    renderVideoCrop();
+  });
 
   const cropCanvas = imageDialog.querySelector(".crop-frame canvas");
   cropCanvas.addEventListener("pointerdown", (event) => {
@@ -1036,7 +1178,7 @@
       markUnsaved();
       appApi.render();
       renderFileManager();
-      await deletePreviewAssets(removed?.previewPages);
+      await deletePreviewAssets(removed?.previewPages, removed?.previewSrc);
       appApi.showToast("下载文件及其旧预览图已移除，正在自动写入项目");
     }
   });
@@ -1058,6 +1200,12 @@
     if (imageDialog.dataset.focusPath) appApi.setPath(imageDialog.dataset.focusPath, imageDialog.querySelector("[data-image-focus]").value);
     if (imageDialog.dataset.altPath) appApi.setPath(imageDialog.dataset.altPath, imageDialog.querySelector("[data-image-alt]").value.trim());
     markUnsaved();
+    if (isVideoUrl) {
+      switchImageSource("local");
+      initializeVideoCrop(url, appApi.getPath(imageDialog.dataset.videoCropPath || "hero.image.desktopCrop") || {});
+      appApi.showToast("视频地址已应用，请继续选择桌面横版取景");
+      return;
+    }
     imageDialog.close();
     appApi.render();
     appApi.showToast("媒体 URL 已应用");
@@ -1074,10 +1222,13 @@
     const original = getByPath(appApi.getOriginal(), activeImagePath);
     const originalFocus = getByPath(appApi.getOriginal(), imageDialog.dataset.focusPath);
     const originalAlt = getByPath(appApi.getOriginal(), imageDialog.dataset.altPath);
+    const cropPath = imageDialog.dataset.videoCropPath;
+    const originalVideoCrop = cropPath ? getByPath(appApi.getOriginal(), cropPath) : null;
     snapshot();
     appApi.setPath(activeImagePath, original);
     if (imageDialog.dataset.focusPath) appApi.setPath(imageDialog.dataset.focusPath, originalFocus || "center");
     if (imageDialog.dataset.altPath) appApi.setPath(imageDialog.dataset.altPath, originalAlt || "");
+    if (cropPath) appApi.setPath(cropPath, originalVideoCrop || { x: 50, y: 50, zoom: 1 });
     markUnsaved();
     imageDialog.close();
     appApi.render();

@@ -4,7 +4,7 @@
  * ============================================================ */
 window.TRAVEL_PRODUCT = {
   "schemaVersion": 1,
-  "projectSavedAt": "2026-08-28T07:58:00.000Z",
+  "projectSavedAt": "2026-08-31T05:43:56.781Z",
   "meta": {
     "id": "nz-star-whale-12d",
     "slug": "nz-star-whale",
@@ -67,9 +67,20 @@ window.TRAVEL_PRODUCT = {
       "25人内小团"
     ],
     "image": {
-      "src": "assets/images/hero-tekapo-stars.webp",
+      "src": "assets/images/观鲸-高清竖版.mp4",
+      "poster": "assets/images/观鲸-竖版封面.webp",
       "alt": "梯卡坡湖畔鲁冰花海与银河星空（目的地氛围图）",
       "focus": "center",
+      "desktopCrop": {
+        "x": 50,
+        "y": 58,
+        "zoom": 1
+      },
+      "mobileCrop": {
+        "x": 50,
+        "y": 50,
+        "zoom": 1
+      },
       "kind": "destination",
       "label": "目的地氛围图",
       "credit": null
@@ -276,7 +287,7 @@ window.TRAVEL_PRODUCT = {
   },
   "sellingPoints": {
     "eyebrow": "WHY THIS TRIP",
-    "title": "一次旅行，收齐南北岛的四种浪漫",
+    "title": "一次旅行，收齐南北岛的五种浪漫",
     "lead": "观鲸、冰川、企鹅、星空——这条线把新西兰最值得专程前往的体验串成了一条不走回头路的环线。",
     "sceneImage": {
       "src": "assets/images/hero-tekapo-stars.webp",
@@ -301,9 +312,9 @@ window.TRAVEL_PRODUCT = {
         "number": "02",
         "kicker": "冰川",
         "title": "塔斯曼冰川直升机雪降",
-        "text": "约20分钟直升机俯瞰库克山与塔斯曼冰河，雪地降落10-15分钟，亲手触摸万年冰川。",
+        "text": "约20分钟直升机俯瞰库克山与塔斯曼冰河，雪地或山地降落15-10分钟，有机会亲手触摸万年冰川。",
         "image": {
-          "src": "assets/images/glacier-helicopter.webp",
+          "src": "assets/images/cropped-image.webp",
           "alt": "直升机飞越塔斯曼冰川",
           "focus": "center"
         }
@@ -339,7 +350,7 @@ window.TRAVEL_PRODUCT = {
         "title": "霍比特村 × 萤火虫洞",
         "text": "走进《指环王》取景地霍比特村，泛舟怀托摩萤火虫洞，静赏地下蓝色星河。",
         "image": {
-          "src": "assets/images/hobbiton.webp",
+          "src": "assets/images/cropped-image_1.webp",
           "alt": "霍比特村的圆门小屋",
           "focus": "center"
         }
@@ -367,7 +378,7 @@ window.TRAVEL_PRODUCT = {
             "title": "皇后镇",
             "text": "雪山与湖泊相拥的南岛明信片。",
             "image": {
-              "src": "assets/images/route-south-queenstown.webp",
+              "src": "assets/images/cropped-image_3.webp",
               "alt": "皇后镇雪山湖泊",
               "focus": "center"
             }
@@ -377,7 +388,7 @@ window.TRAVEL_PRODUCT = {
             "title": "塔斯曼冰川",
             "text": "从空中俯瞰冰河与雪峰交汇。",
             "image": {
-              "src": "assets/images/route-south-glacier.webp",
+              "src": "assets/images/cropped-image_2.webp",
               "alt": "塔斯曼冰川直升机",
               "focus": "center"
             }
@@ -397,7 +408,7 @@ window.TRAVEL_PRODUCT = {
             "title": "梯卡坡",
             "text": "在暗夜保护区等待银河升起。",
             "image": {
-              "src": "assets/images/route-south-stars.webp",
+              "src": "assets/images/cropped-image_4.webp",
               "alt": "梯卡坡星空",
               "focus": "center"
             }
@@ -451,7 +462,7 @@ window.TRAVEL_PRODUCT = {
             "title": "怀托摩",
             "text": "乘船穿过像星河一样的萤火虫洞。",
             "image": {
-              "src": "assets/images/route-north-glowworm.webp",
+              "src": "assets/images/cropped-image_5.webp",
               "alt": "怀托摩萤火虫洞",
               "focus": "center"
             }
@@ -459,10 +470,10 @@ window.TRAVEL_PRODUCT = {
           {
             "id": "north-geothermal",
             "title": "罗托鲁瓦",
-            "text": "看地热蒸汽在彩色泉池上升腾。",
+            "text": "走进：”地热中心“，看“大地冒烟”",
             "image": {
-              "src": "assets/images/route-north-geothermal.webp",
-              "alt": "罗托鲁瓦地热景观",
+              "src": "assets/images/cropped-image_8.webp",
+              "alt": "罗托鲁瓦红木森林",
               "focus": "center"
             }
           },
@@ -481,7 +492,7 @@ window.TRAVEL_PRODUCT = {
             "title": "爱歌顿牧场",
             "text": "遇见北岛牧场的清新与可爱动物。",
             "image": {
-              "src": "assets/images/route-north-farm.webp",
+              "src": "assets/images/cropped-image_7.webp",
               "alt": "爱歌顿牧场",
               "focus": "center"
             }
@@ -524,9 +535,9 @@ window.TRAVEL_PRODUCT = {
         "id": "exp-heli",
         "number": "02",
         "title": "塔斯曼冰川直升机",
-        "text": "特别赠送：约20分钟直升机空中览胜加雪地降落，专业英文讲解。",
+        "text": "特别赠送：约20分钟直升机空中览胜加雪地/山地降落，专业英文讲解。",
         "image": {
-          "src": "assets/images/glacier-helicopter.webp",
+          "src": "assets/images/cropped-image_9.webp",
           "alt": "直升机飞越塔斯曼冰川与雪山（目的地氛围图）",
           "focus": "center",
           "kind": "destination",
@@ -602,7 +613,7 @@ window.TRAVEL_PRODUCT = {
         "name": "半只龙虾餐",
         "note": "凯库拉",
         "image": {
-          "src": "assets/images/meal-sky-tower.webp",
+          "src": "assets/images/cropped-image_14.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -612,7 +623,7 @@ window.TRAVEL_PRODUCT = {
         "name": "三文鱼餐",
         "note": "凯库拉",
         "image": {
-          "src": "assets/images/meal-wine.webp",
+          "src": "assets/images/cropped-image_15.webp",
           "alt": "新西兰餐酒氛围图",
           "focus": "center"
         }
@@ -622,7 +633,7 @@ window.TRAVEL_PRODUCT = {
         "name": "岩石烧烤餐",
         "note": "奥马鲁",
         "image": {
-          "src": "assets/images/meal-green-dragon.webp",
+          "src": "assets/images/cropped-image_16.webp",
           "alt": "丰盛餐桌氛围图",
           "focus": "center"
         }
@@ -642,7 +653,7 @@ window.TRAVEL_PRODUCT = {
         "name": "Skyline山顶缆车自助餐",
         "note": "皇后镇",
         "image": {
-          "src": "assets/images/queenstown-skyline.webp",
+          "src": "assets/images/cropped-image_17.webp",
           "alt": "皇后镇山顶景观氛围图",
           "focus": "center"
         }
@@ -652,7 +663,7 @@ window.TRAVEL_PRODUCT = {
         "name": "库克山景观餐厅午餐",
         "note": "库克山",
         "image": {
-          "src": "assets/images/glacier-helicopter.webp",
+          "src": "assets/images/cropped-image_18.webp",
           "alt": "库克山雪峰景观氛围图",
           "focus": "center"
         }
@@ -662,7 +673,7 @@ window.TRAVEL_PRODUCT = {
         "name": "黑金鲍养生餐",
         "note": "奥克兰",
         "image": {
-          "src": "assets/images/meal-sky-tower.webp",
+          "src": "assets/images/cropped-image_19.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -672,7 +683,7 @@ window.TRAVEL_PRODUCT = {
         "name": "BBQ",
         "note": "罗托鲁瓦",
         "image": {
-          "src": "assets/images/meal-green-dragon.webp",
+          "src": "assets/images/cropped-image_20.webp",
           "alt": "丰盛餐桌氛围图",
           "focus": "center"
         }
@@ -682,7 +693,7 @@ window.TRAVEL_PRODUCT = {
         "name": "鹿肉餐",
         "note": "罗托鲁瓦",
         "image": {
-          "src": "assets/images/meal-wine.webp",
+          "src": "assets/images/cropped-image_21.webp",
           "alt": "新西兰餐酒氛围图",
           "focus": "center"
         }
@@ -702,7 +713,7 @@ window.TRAVEL_PRODUCT = {
         "name": "日式铁板烧",
         "note": "奥克兰",
         "image": {
-          "src": "assets/images/meal-sky-tower.webp",
+          "src": "assets/images/cropped-image_22.webp",
           "alt": "餐厅料理台氛围图",
           "focus": "center"
         }
@@ -727,49 +738,49 @@ window.TRAVEL_PRODUCT = {
       },
       {
         "id": "hotel-gallery-2",
-        "label": "奥克兰住宿",
+        "label": "奥克兰参考酒店内部",
         "src": "assets/images/hotel-auckland-overview.webp",
         "alt": "奥克兰住宿环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-3",
-        "label": "奥克兰五钻酒店",
+        "label": "奥克兰参考五钻酒店",
         "src": "assets/images/hotel-auckland-five-star.webp",
         "alt": "奥克兰五钻酒店环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-4",
-        "label": "奥克兰酒店",
+        "label": "奥克兰参考酒店",
         "src": "assets/images/hotel-auckland-hotel.webp",
         "alt": "奥克兰酒店客房与公共空间",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-5",
-        "label": "皇后镇酒店",
+        "label": "皇后镇参考酒店",
         "src": "assets/images/hotel-queenstown-2.webp",
         "alt": "皇后镇酒店环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-6",
-        "label": "皇后镇住宿",
+        "label": "皇后镇参考酒店内部",
         "src": "assets/images/hotel-queenstown.webp",
         "alt": "皇后镇住宿空间",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-7",
-        "label": "梯卡坡住宿",
+        "label": "梯卡坡参考酒店",
         "src": "assets/images/hotel-tekapo.webp",
         "alt": "梯卡坡酒店环境",
         "focus": "center"
       },
       {
         "id": "hotel-gallery-8",
-        "label": "Lobster Inn Motor Lodge",
+        "label": "凯库拉参考酒店",
         "src": "assets/images/hotel-lobster-inn.webp",
         "alt": "Lobster Inn Motor Lodge 酒店",
         "focus": "center"
@@ -966,7 +977,7 @@ window.TRAVEL_PRODUCT = {
       ],
       "notes": [],
       "image": {
-        "src": "assets/images/itinerary-upload-03.webp",
+        "src": "assets/images/cropped-image_10.webp",
         "alt": "凯库拉海域的鲸尾（宣传海报画面）",
         "focus": "center",
         "kind": "illustration",
@@ -1221,7 +1232,7 @@ window.TRAVEL_PRODUCT = {
       "details": [],
       "notes": [],
       "image": {
-        "src": "assets/images/glowworm-cave.webp",
+        "src": "assets/images/cropped-image_11.webp",
         "alt": "怀托摩萤火虫洞（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1281,7 +1292,7 @@ window.TRAVEL_PRODUCT = {
       "details": [],
       "notes": [],
       "image": {
-        "src": "assets/images/wanaka-tree.webp",
+        "src": "assets/images/cropped-image_13.webp",
         "alt": "瓦纳卡湖孤独的树（目的地氛围图）",
         "focus": "center",
         "kind": "destination",
@@ -1298,20 +1309,77 @@ window.TRAVEL_PRODUCT = {
       {
         "id": "itinerary-pdf",
         "name": "【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】.pdf",
-        "label": "完整行程单",
-        "note": "PDF · 行程详情",
-        "src": "assets/files/【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】.pdf",
+        "label": "【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】",
+        "note": "PDF · 9页 · 878 KB",
+        "src": "assets/files/【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】_1.pdf",
         "type": "application/pdf",
         "previewPages": [
-          "assets/images/itinerary-pdf-page-01.webp",
-          "assets/images/itinerary-pdf-page-02.webp",
-          "assets/images/itinerary-pdf-page-03.webp",
-          "assets/images/itinerary-pdf-page-04.webp",
-          "assets/images/itinerary-pdf-page-05.webp",
-          "assets/images/itinerary-pdf-page-06.webp",
-          "assets/images/itinerary-pdf-page-07.webp",
-          "assets/images/itinerary-pdf-page-08.webp",
-          "assets/images/itinerary-pdf-page-09.webp"
+          "assets/images/itinerary-pdf-page-01_1.webp",
+          "assets/images/itinerary-pdf-page-02_1.webp",
+          "assets/images/itinerary-pdf-page-03_1.webp",
+          "assets/images/itinerary-pdf-page-04_1.webp",
+          "assets/images/itinerary-pdf-page-05_1.webp",
+          "assets/images/itinerary-pdf-page-06_1.webp",
+          "assets/images/itinerary-pdf-page-07_1.webp",
+          "assets/images/itinerary-pdf-page-08_1.webp",
+          "assets/images/itinerary-pdf-page-09_1.webp"
+        ]
+      },
+      {
+        "id": "file-1788151042920-57e3fac560fe",
+        "name": "春节【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】.pdf",
+        "label": "春节【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】",
+        "note": "PDF · 9页 · 1.1 MB",
+        "src": "assets/files/春节【星赏鲸奇】新西兰南北岛12天-【观鲸+直升机+企鹅+观星小镇】.pdf",
+        "type": "application/pdf",
+        "previewPages": [
+          "assets/images/file-1788151042920-57e3fac560fe-page-01.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-02.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-03.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-04.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-05.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-06.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-07.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-08.webp",
+          "assets/images/file-1788151042920-57e3fac560fe-page-09.webp"
+        ]
+      },
+      {
+        "id": "file-1788151065077-e4f841ca53c31",
+        "name": "新西兰签证材料说明.pdf",
+        "label": "新西兰签证材料说明",
+        "note": "PDF · 14页 · 1.2 MB",
+        "src": "assets/files/新西兰签证材料说明.pdf",
+        "type": "application/pdf",
+        "previewPages": [
+          "assets/images/file-1788151065077-e4f841ca53c31-page-01.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-02.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-03.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-04.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-05.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-06.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-07.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-08.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-09.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-10.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-11.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-12.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-13.webp",
+          "assets/images/file-1788151065077-e4f841ca53c31-page-14.webp"
+        ]
+      },
+      {
+        "id": "file-1788151075885-cad2daf392709",
+        "name": "新西兰 个人资料表.docx",
+        "label": "新西兰 个人资料表",
+        "note": "DOCX · 2页 · 34 KB",
+        "src": "assets/files/新西兰 个人资料表.docx",
+        "type": "application/vnd.openxmlformats-officedocument.wordprocessingml.document",
+        "previewSrc": "assets/files/新西兰 个人资料表-预览.pdf",
+        "previewType": "application/pdf",
+        "previewPages": [
+          "assets/images/file-1788151075885-cad2daf392709-page-01.webp",
+          "assets/images/file-1788151075885-cad2daf392709-page-02.webp"
         ]
       }
     ]

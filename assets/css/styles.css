@@ -331,7 +331,7 @@ main { display: block; }
 .pricing-from span { font-size: 1.15rem; font-weight: 800; padding-top: 8px; }
 .pricing-from strong { font-family: var(--font-head); font-size: clamp(2.8rem, 10vw, 4.6rem); line-height: .94; letter-spacing: -.04em; }
 .pricing-summary > p:last-child { margin-top: 10px; color: var(--text-weak); font-size: .78rem; letter-spacing: .12em; }
-.price-tier-board { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: start; gap: 12px; }
+.price-tier-board { min-width: 0; display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); align-items: stretch; gap: 12px; }
 .price-tier-card {
   position: relative; overflow: hidden; min-width: 0; border: 1px solid rgba(39,111,131,.15);
   border-radius: 20px; background: rgba(255,255,255,.76); box-shadow: 0 12px 32px rgba(25,62,76,.08);
@@ -718,13 +718,12 @@ main { display: block; }
 
 .island-marquee-stack { display: grid; gap: 20px; }
 .island-marquee {
-  --island-duration: 18s;
   display: grid; grid-template-columns: 112px minmax(0,1fr); align-items: center;
   overflow: hidden; border-radius: 26px; border: 1px solid rgba(27,81,105,.12);
   background: rgba(255,255,255,.64); box-shadow: 0 20px 55px rgba(20,42,62,.09);
 }
 .island-marquee-north {
-  --island-duration: 17s; grid-template-columns: minmax(0,1fr) 112px;
+  grid-template-columns: minmax(0,1fr) 112px;
   background: rgba(248,249,241,.78);
 }
 .island-marquee-head { position: relative; z-index: 3; padding: 18px 10px 18px 20px; }
@@ -741,15 +740,16 @@ main { display: block; }
   mask-image: linear-gradient(90deg, transparent, #000 4%, #000 96%, transparent);
 }
 .island-marquee-track {
-  display: flex; width: max-content; transform: translate3d(var(--island-start, 0px),0,0);
+  display: flex; flex-wrap: nowrap; width: 0; min-width: 0;
+  transform: translate3d(0,0,0);
 }
 .island-marquee-track.is-ready {
   will-change: transform;
-  animation: island-scroll-measured var(--island-duration) linear infinite;
 }
-.island-marquee-group { display: flex; flex: 0 0 auto; min-width: max-content; gap: 12px; padding-right: 12px; }
+.island-marquee-group { display: flex; flex: none; width: auto; min-width: 0; gap: 0; padding: 0; }
 .island-photo-card {
   position: relative; flex: 0 0 clamp(220px, 24vw, 310px); aspect-ratio: 16 / 9.4;
+  margin-right: 12px;
   overflow: hidden; border-radius: 19px; background: var(--ink); color: #fff;
   box-shadow: 0 10px 25px rgba(18,34,50,.17); outline: none; cursor: pointer;
   transform: scale(1); transition: transform .36s cubic-bezier(.2,.8,.2,1), box-shadow .36s;
@@ -783,17 +783,6 @@ main { display: block; }
 .island-photo-card:focus .island-photo-copy,
 .island-photo-card:active .island-photo-copy,
 .island-photo-card.is-active .island-photo-copy { opacity: 1; transform: translateY(0); }
-.island-marquee:focus-within .island-marquee-track,
-.island-marquee:has(.island-photo-card:active) .island-marquee-track,
-.island-marquee.is-paused .island-marquee-track { animation-play-state: paused; }
-@media (hover: hover) and (pointer: fine) {
-  .island-marquee:hover .island-marquee-track { animation-play-state: paused; }
-}
-@keyframes island-scroll-measured {
-  from { transform: translate3d(var(--island-start, 0px),0,0); }
-  to { transform: translate3d(var(--island-end, 0px),0,0); }
-}
-
 /* ---------- 特色体验（深色横滑） ---------- */
 
 .rail-heading {
@@ -1529,6 +1518,8 @@ body.edit-mode .hotel-row-summary { padding-right: 68px; cursor: default; }
   background: #fff; font-weight: 600;
 }
 .dialog-actions button:last-child { background: var(--ink); color: #fff; border-color: var(--ink); }
+#share-dialog.copy-only .dialog-actions { display: grid; grid-template-columns: minmax(0, 1fr); }
+#share-dialog.copy-only .dialog-actions button:not([hidden]) { width: 100%; }
 #download-dialog [data-download-list] { margin-top: 16px; display: flex; flex-direction: column; gap: 10px; }
 
 @media (max-width: 480px) {
@@ -1547,6 +1538,7 @@ body.edit-mode .hotel-row-summary { padding-right: 68px; cursor: default; }
   #share-dialog .dialog-actions {
     display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px;
   }
+  #share-dialog.copy-only .dialog-actions { grid-template-columns: minmax(0, 1fr); }
   #share-dialog .dialog-actions button {
     min-width: 0; padding: 11px 8px; white-space: nowrap; font-size: .88rem;
   }
@@ -1685,14 +1677,14 @@ body.edit-mode .island-marquee-viewport {
   width: 100%; min-width: 0; max-width: 100%; overflow: visible; padding: 0; mask-image: none;
 }
 body.edit-mode .island-marquee-track {
-  display: block; width: 100%; min-width: 0; max-width: 100%; animation: none; transform: none;
+  display: block; width: 100% !important; min-width: 0; max-width: 100%; animation: none; transform: none !important;
 }
 body.edit-mode .island-marquee-group {
-  display: grid; width: 100%; min-width: 0; max-width: 100%;
+  display: grid; width: 100% !important; min-width: 0; max-width: 100%; flex-basis: auto !important;
   grid-template-columns: repeat(2,minmax(0,1fr)); gap: 12px; padding: 0;
 }
 body.edit-mode .island-marquee-group + .island-marquee-group { display: none; }
-body.edit-mode .island-photo-card { width: auto; min-width: 0; max-width: 100%; min-height: 190px; transform: none; }
+body.edit-mode .island-photo-card { width: auto; min-width: 0; max-width: 100%; min-height: 190px; margin-right: 0; transform: none; }
 body.edit-mode .island-photo-copy { opacity: 1; transform: none; }
 @media (max-width: 720px) {
   body.edit-mode .island-marquee-group { grid-template-columns: minmax(0,1fr); }
@@ -1991,7 +1983,6 @@ body.edit-mode .experience-orbit-hint { display: none; }
   .pricing-timeline-layout { grid-template-columns: minmax(230px, 25%) minmax(0, 75%); gap: 42px; align-items: center; }
   .pricing-summary { min-height: 300px; display: flex; flex-direction: column; justify-content: center; }
   .price-tier-board { grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; }
-  .price-tier-card:nth-child(7) { position: relative; top: -29px; }
   .cosmos-scene { height: 680px; }
   .cosmos-hotspot-1 { left: 2%; top: 34%; width: 30%; height: 27%; }
   .cosmos-hotspot-2 { right: 3%; top: 31%; width: 30%; height: 29%; }
@@ -2100,8 +2091,7 @@ body.edit-mode .experience-orbit-hint { display: none; }
   .cosmos-hint { margin-top: 12px; }
 
   .island-marquee-stack { gap: 14px; }
-  .island-marquee { --island-duration: 15s; display: block; border-radius: 22px; }
-  .island-marquee-north { --island-duration: 14s; }
+  .island-marquee { display: block; border-radius: 22px; }
   .island-marquee-head { display: flex; align-items: baseline; gap: 8px; padding: 13px 16px 0; }
   .island-marquee-north .island-marquee-head {
     display: flex; flex-direction: row-reverse; padding: 13px 16px 0; text-align: right;
@@ -2111,8 +2101,7 @@ body.edit-mode .experience-orbit-hint { display: none; }
   .island-marquee-head small { margin: 0 0 0 auto; font-size: .52rem; }
   .island-marquee-north .island-marquee-head small { margin: 0 auto 0 0; }
   .island-marquee-viewport { padding: 12px 0 14px; }
-  .island-marquee-group { gap: 9px; padding-right: 9px; }
-  .island-photo-card { flex-basis: 196px; border-radius: 16px; }
+  .island-photo-card { flex-basis: 196px; margin-right: 9px; border-radius: 16px; }
   .island-photo-card:hover,
   .island-photo-card:focus,
   .island-photo-card:active,

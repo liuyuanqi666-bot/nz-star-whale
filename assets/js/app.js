@@ -128,10 +128,10 @@
     return `<${tag}${idAttribute} class="${className}" data-editable data-path="${path}" data-placeholder="点击填写">${escapeHtml(value ?? "")}</${tag}>`;
   }
 
-  function imageMarkup(image, path, className = "", cropRatio = "") {
+  function imageMarkup(image, path, className = "", cropRatio = "", loading = "lazy") {
     if (!image || !image.src) return "";
     const ratioAttribute = cropRatio ? ` data-crop-ratio="${escapeHtml(cropRatio)}"` : "";
-    return `<img class="${className} zoomable" src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" style="object-position:${escapeHtml(image.focus || "center")}" data-image-path="${path}.src" data-alt-path="${path}.alt" data-focus-path="${path}.focus"${ratioAttribute} loading="lazy" />`;
+    return `<img class="${className} zoomable" src="${escapeHtml(image.src)}" alt="${escapeHtml(image.alt)}" style="object-position:${escapeHtml(image.focus || "center")}" data-image-path="${path}.src" data-alt-path="${path}.alt" data-focus-path="${path}.focus"${ratioAttribute} loading="${escapeHtml(loading)}" />`;
   }
 
   function isVideoSource(src = "") {
@@ -235,8 +235,7 @@
 
   function renderPricing() {
     const price = state.pricing;
-    const tiers = price.groups.map((group, groupIndex) => ({ group, groupIndex }))
-      .sort((a, b) => parsePrice(a.group.price) - parsePrice(b.group.price));
+    const tiers = price.groups.map((group, groupIndex) => ({ group, groupIndex }));
     const lowest = price.groups.reduce((best, group, index) => {
       const amount = parsePrice(group.price) || Infinity;
       return amount < best.amount ? { amount, group, index } : best;
@@ -359,7 +358,7 @@
     const gallerySet = (stage, stageIndex, duplicate = false) => (stage.gallery || []).map((item, itemIndex) => `
       <article class="island-photo-card" role="button" tabindex="${duplicate ? "-1" : "0"}" aria-pressed="false"
         data-route-card data-route-stage="${stageIndex}" data-route-item="${itemIndex}">
-        ${imageMarkup(item.image, `route.stages.${stageIndex}.gallery.${itemIndex}.image`)}
+        ${imageMarkup(item.image, `route.stages.${stageIndex}.gallery.${itemIndex}.image`, "", "", "eager")}
         <div class="island-photo-copy">
           ${editable(`route.stages.${stageIndex}.gallery.${itemIndex}.title`, item.title, "h4")}
           ${editable(`route.stages.${stageIndex}.gallery.${itemIndex}.text`, item.text, "p")}
@@ -744,43 +743,97 @@
     document.dispatchEvent(new CustomEvent("travel:render"));
   }
 
-  /* 使用第一组卡片的真实像素宽度作为循环距离，避免 max-content + 50% 在部分内核中产生断层。 */
+  /*
+   * 双组轨道使用显式像素宽度与逐帧取模，不再把手机内核测得的固有宽度
+   * 直接塞进固定时长 CSS 关键帧。每张卡约 7 秒移动一个卡位：内容增减只会
+   * 改变完整循环时长，不会改变视觉速度。浏览器后台恢复或主线程卡顿时限制
+   * 单帧时间差，避免时间轴追赶造成猛冲和跨进空白区域。
+   */
   function initRouteMarquees() {
     const strips = [...document.querySelectorAll("[data-route-strip]")];
     if (!strips.length) return () => {};
     let stopped = false;
-    let frame = 0;
+    let measureFrame = 0;
+    let animationFrame = 0;
     let resizeTimer = 0;
+    let lastFrameTime = 0;
     let lastViewportWidth = window.innerWidth;
-    const measuredDistances = new WeakMap();
+    const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const states = strips.map((strip) => {
+      const track = strip.querySelector(".island-marquee-track");
+      const primary = track?.querySelector("[data-marquee-primary]");
+      return {
+        strip,
+        track,
+        primary,
+        duplicate: primary?.nextElementSibling || null,
+        northbound: strip.classList.contains("island-marquee-north"),
+        distance: 0,
+        offset: 0,
+        pixelsPerSecond: 0,
+        visible: true
+      };
+    }).filter((item) => item.track && item.primary && item.duplicate);
+
+    const applyPosition = (state) => {
+      if (!state.distance) return;
+      const x = reducedMotion.matches
+        ? 0
+        : state.northbound
+          ? state.offset - state.distance
+          : -state.offset;
+      state.track.style.transform = `translate3d(${x.toFixed(3)}px,0,0)`;
+    };
 
     const measure = () => {
-      frame = 0;
+      measureFrame = 0;
       if (stopped || document.body.classList.contains("edit-mode")) return;
-      strips.forEach((strip) => {
-        const track = strip.querySelector(".island-marquee-track");
-        const primary = track?.querySelector("[data-marquee-primary]");
-        if (!track || !primary) return;
-        const distance = primary.getBoundingClientRect().width;
+      states.forEach((state) => {
+        const cards = [...state.primary.children];
+        if (!cards.length) return;
+        // 只累加真实卡片外宽，完全绕过旧版手机内核对 inline-flex 固有宽度的推断。
+        const cardWidths = cards.map((card) => {
+          const style = getComputedStyle(card);
+          return card.getBoundingClientRect().width
+            + (Number.parseFloat(style.marginLeft) || 0)
+            + (Number.parseFloat(style.marginRight) || 0);
+        });
+        const distance = cardWidths.reduce((sum, width) => sum + width, 0);
         if (!Number.isFinite(distance) || distance <= 0) return;
-        const previousDistance = measuredDistances.get(track);
-        // 图片延迟加载、字体就绪和手机地址栏收放都可能触发 resize。
-        // 轨道宽度没有真正变化时保留当前动画进度，避免画面突然从头跳转。
-        if (track.classList.contains("is-ready") && Number.isFinite(previousDistance) && Math.abs(previousDistance - distance) < 0.5) return;
-        measuredDistances.set(track, distance);
-        const northbound = strip.classList.contains("island-marquee-north");
-        track.classList.remove("is-ready");
-        track.style.setProperty("--island-start", northbound ? `${-distance}px` : "0px");
-        track.style.setProperty("--island-end", northbound ? "0px" : `${-distance}px`);
-        // 强制以新的像素距离重启动画，确保缩放或横竖屏变化后仍在组边界复位。
-        void track.offsetWidth;
-        track.classList.add("is-ready");
+        const progress = state.distance > 0 ? state.offset / state.distance : 0;
+        state.distance = distance;
+        state.offset = (progress * distance) % distance;
+        // 每张卡移动一个卡位约 7 秒，速度不再受整组长度和错误测量放大。
+        state.pixelsPerSecond = cardWidths[0] / 7;
+        [state.primary, state.duplicate].forEach((group) => {
+          group.style.width = `${distance}px`;
+          group.style.flexBasis = `${distance}px`;
+        });
+        state.track.style.width = `${distance * 2}px`;
+        state.track.dataset.cycleDistance = distance.toFixed(3);
+        state.track.dataset.pixelsPerSecond = state.pixelsPerSecond.toFixed(3);
+        state.track.classList.add("is-ready");
+        applyPosition(state);
       });
     };
 
     const scheduleMeasure = () => {
-      if (stopped || frame) return;
-      frame = requestAnimationFrame(measure);
+      if (stopped || measureFrame) return;
+      measureFrame = requestAnimationFrame(measure);
+    };
+    const animate = (timestamp) => {
+      if (stopped) return;
+      // 最大只补 50ms。页面冻结或切回前台时绝不按墙钟时间追赶。
+      const elapsed = lastFrameTime ? Math.min(50, Math.max(0, timestamp - lastFrameTime)) : 0;
+      lastFrameTime = timestamp;
+      if (!document.hidden && !document.body.classList.contains("edit-mode") && !reducedMotion.matches) {
+        states.forEach((state) => {
+          if (!state.distance || !state.visible || state.strip.classList.contains("is-paused")) return;
+          state.offset = (state.offset + state.pixelsPerSecond * elapsed / 1000) % state.distance;
+          applyPosition(state);
+        });
+      }
+      animationFrame = requestAnimationFrame(animate);
     };
     const handleResize = () => {
       const viewportWidth = window.innerWidth;
@@ -789,18 +842,49 @@
       clearTimeout(resizeTimer);
       resizeTimer = window.setTimeout(scheduleMeasure, 120);
     };
+    const handleVisibility = () => { lastFrameTime = 0; };
+    const handleReducedMotion = () => {
+      lastFrameTime = 0;
+      states.forEach(applyPosition);
+    };
+    const visibilityObserver = "IntersectionObserver" in window
+      ? new IntersectionObserver((entries) => {
+          entries.forEach((entry) => {
+            const state = states.find((item) => item.strip === entry.target);
+            if (state) state.visible = entry.isIntersecting;
+          });
+        }, { rootMargin: "160px 0px" })
+      : null;
+    const resizeObserver = "ResizeObserver" in window
+      ? new ResizeObserver(scheduleMeasure)
+      : null;
 
     window.addEventListener("resize", handleResize, { passive: true });
     window.addEventListener("orientationchange", handleResize, { passive: true });
+    document.addEventListener("visibilitychange", handleVisibility);
+    if (reducedMotion.addEventListener) reducedMotion.addEventListener("change", handleReducedMotion);
+    else reducedMotion.addListener(handleReducedMotion);
+    states.forEach((state) => {
+      visibilityObserver?.observe(state.strip);
+      const viewport = state.strip.querySelector(".island-marquee-viewport");
+      if (viewport) resizeObserver?.observe(viewport);
+    });
     if (document.fonts?.ready) document.fonts.ready.then(scheduleMeasure).catch(() => {});
     scheduleMeasure();
+    animationFrame = requestAnimationFrame(animate);
 
     return () => {
       stopped = true;
-      if (frame) cancelAnimationFrame(frame);
+      if (measureFrame) cancelAnimationFrame(measureFrame);
+      if (animationFrame) cancelAnimationFrame(animationFrame);
       clearTimeout(resizeTimer);
       window.removeEventListener("resize", handleResize);
       window.removeEventListener("orientationchange", handleResize);
+      document.removeEventListener("visibilitychange", handleVisibility);
+      if (reducedMotion.removeEventListener) reducedMotion.removeEventListener("change", handleReducedMotion);
+      else reducedMotion.removeListener(handleReducedMotion);
+      visibilityObserver?.disconnect();
+      resizeObserver?.disconnect();
     };
   }
 
@@ -1318,8 +1402,12 @@
     const dialog = document.querySelector("#share-dialog");
     const status = dialog.querySelector("[data-share-status]");
     const systemButton = dialog.querySelector("[data-action='system-share']");
-    status.textContent = message || "可以复制页面链接，或再次尝试打开系统分享面板。";
-    systemButton.hidden = typeof navigator.share !== "function";
+    const canSystemShare = typeof navigator.share === "function";
+    dialog.classList.toggle("copy-only", !canSystemShare);
+    systemButton.hidden = !canSystemShare;
+    status.textContent = canSystemShare
+      ? (message || "可以复制页面链接，或再次尝试打开系统分享面板。")
+      : "复制页面链接后，即可发送给好友或分享到聊天。";
     if (!dialog.open) dialog.showModal();
   }
 
@@ -1349,7 +1437,7 @@
 
   async function systemShare() {
     if (typeof navigator.share !== "function") {
-      openShareDialog("当前浏览器不支持系统分享，请复制链接后发送。");
+      openShareDialog();
       return;
     }
     try {
@@ -1390,9 +1478,15 @@
     const dayTabs = document.querySelector("#day-tabs");
     const dayCards = dailyRail ? [...dailyRail.querySelectorAll("[data-day-card]")] : [];
     const dayButtons = dayTabs ? [...dayTabs.querySelectorAll("[data-day-index]")] : [];
+    let activeDayIndex = -1;
+    let programmaticDayTarget = null;
+    let programmaticDayStart = null;
+    let dayScrollSettleTimer = 0;
 
     const setActiveDay = (index, revealTab = true) => {
       const safeIndex = Math.max(0, Math.min(dayCards.length - 1, index));
+      const changed = safeIndex !== activeDayIndex;
+      activeDayIndex = safeIndex;
       dayButtons.forEach((button, buttonIndex) => {
         const active = buttonIndex === safeIndex;
         button.classList.toggle("active", active);
@@ -1401,10 +1495,32 @@
         else button.removeAttribute("aria-current");
       });
       const activeButton = dayButtons[safeIndex];
-      if (revealTab && dayTabs && activeButton) {
-        const tabLeft = dayTabs.scrollLeft + activeButton.getBoundingClientRect().left - dayTabs.getBoundingClientRect().left;
-        dayTabs.scrollTo({ left: tabLeft - (dayTabs.clientWidth - activeButton.offsetWidth) / 2, behavior: "smooth" });
+      if (changed && revealTab && dayTabs && activeButton) {
+        const tabsRect = dayTabs.getBoundingClientRect();
+        const buttonRect = activeButton.getBoundingClientRect();
+        const safeInset = 16;
+        // 只有按钮将要离开可视区时才移动日期条，避免连续状态更新相互拉扯。
+        if (buttonRect.left < tabsRect.left + safeInset || buttonRect.right > tabsRect.right - safeInset) {
+          const tabLeft = dayTabs.scrollLeft + buttonRect.left - tabsRect.left;
+          const behavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth";
+          dayTabs.scrollTo({ left: tabLeft - (dayTabs.clientWidth - activeButton.offsetWidth) / 2, behavior });
+        }
       }
+    };
+
+    const finishProgrammaticDayScroll = () => {
+      clearTimeout(dayScrollSettleTimer);
+      dayScrollSettleTimer = 0;
+      if (programmaticDayTarget === null) return;
+      const target = programmaticDayTarget;
+      programmaticDayTarget = null;
+      programmaticDayStart = null;
+      setActiveDay(target);
+    };
+
+    const scheduleProgrammaticDaySettle = (delay = 320) => {
+      clearTimeout(dayScrollSettleTimer);
+      dayScrollSettleTimer = window.setTimeout(finishProgrammaticDayScroll, delay);
     };
 
     const scrollToDay = (index, behavior = "smooth") => {
@@ -1413,8 +1529,14 @@
       const railRect = dailyRail.getBoundingClientRect();
       const cardRect = card.getBoundingClientRect();
       const target = dailyRail.scrollLeft + cardRect.left - railRect.left - (dailyRail.clientWidth - cardRect.width) / 2;
-      setActiveDay(index);
-      dailyRail.scrollTo({ left: Math.max(0, target), behavior });
+      const scrollBehavior = window.matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : behavior;
+      programmaticDayTarget = index;
+      programmaticDayStart = activeDayIndex;
+      dailyRail.scrollTo({ left: Math.max(0, target), behavior: scrollBehavior });
+      // 保留原来的空间连续性：轨道经过哪个 Day，日期按钮就单向逐个跟进。
+      // 点击当前卡片时可能不会产生 scroll 事件，兜底定时器负责最终归位。
+      if (scrollBehavior === "auto") finishProgrammaticDayScroll();
+      else scheduleProgrammaticDaySettle(1200);
     };
 
     if (dailyRail && dayCards.length) {
@@ -1429,10 +1551,33 @@
           const currentDistance = Math.abs(rect.left + rect.width / 2 - railCenter);
           if (currentDistance < distance) { nearest = index; distance = currentDistance; }
         });
+        if (programmaticDayTarget !== null) {
+          const start = programmaticDayStart ?? activeDayIndex;
+          const direction = Math.sign(programmaticDayTarget - start);
+          if (direction > 0) nearest = Math.min(programmaticDayTarget, Math.max(activeDayIndex, nearest));
+          else if (direction < 0) nearest = Math.max(programmaticDayTarget, Math.min(activeDayIndex, nearest));
+          else nearest = programmaticDayTarget;
+        }
         setActiveDay(nearest);
       };
       dailyRail.addEventListener("scroll", () => {
+        if (programmaticDayTarget !== null) {
+          scheduleProgrammaticDaySettle();
+        }
         if (!dayScrollFrame) dayScrollFrame = requestAnimationFrame(updateDayFromScroll);
+      }, { passive: true });
+      dailyRail.addEventListener("scrollend", () => {
+        if (programmaticDayTarget !== null) {
+          updateDayFromScroll();
+          finishProgrammaticDayScroll();
+        }
+        else updateDayFromScroll();
+      }, { passive: true });
+      dailyRail.addEventListener("pointerdown", () => {
+        programmaticDayTarget = null;
+        programmaticDayStart = null;
+        clearTimeout(dayScrollSettleTimer);
+        dayScrollSettleTimer = 0;
       }, { passive: true });
       dayButtons.forEach((button) => {
         button.addEventListener("click", () => scrollToDay(Number(button.dataset.dayIndex)));

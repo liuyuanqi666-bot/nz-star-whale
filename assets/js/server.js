@@ -565,7 +565,8 @@ window.TRAVEL_PRODUCT = ${JSON.stringify(json, null, 2)};
       "Access-Control-Allow-Origin": "*",
       "Access-Control-Expose-Headers": "Accept-Ranges, Content-Length, Content-Range",
     };
-    if ([".html", ".js", ".mjs", ".css", ".pdf"].includes(path.extname(filePath).toLowerCase())) {
+    const responseExtension = path.extname(filePath).toLowerCase();
+    if (pathname.startsWith("/assets/images/") || [".html", ".js", ".mjs", ".css", ".pdf"].includes(responseExtension)) {
       headers["Cache-Control"] = "no-store, no-cache, must-revalidate";
       headers.Pragma = "no-cache";
     }
